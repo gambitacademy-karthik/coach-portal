@@ -747,7 +747,7 @@
   <script>
     const SUPABASE_URL = 'https://jchcpqbekeimcdpjlmvi.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjaGNwcWJla2VpbWNkcGpsbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NDYyNTQsImV4cCI6MjA5MTQyMjI1NH0.PF1bX5BVjNZrGScO5VsutwO4tZFewX5JO3GjyKUcG5I';
-    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage } }) : null;
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage, storageKey: 'gambit_coach_auth' } }) : null;
     const PIECE_THEME = 'https://cdn.jsdelivr.net/gh/oakmac/chessboardjs@master/website/img/chesspieces/wikipedia/{piece}.png';
     const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 

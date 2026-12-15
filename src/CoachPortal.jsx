@@ -33,7 +33,8 @@ const supabaseSessionScript = `
       autoRefreshToken: true,
       detectSessionInUrl: false,
       persistSession: true,
-      storage: window.localStorage
+      storage: window.localStorage,
+      storageKey: 'gambit_coach_auth'
     });
     return createClient(url, key, Object.assign({}, config, { auth: auth }));
   };
