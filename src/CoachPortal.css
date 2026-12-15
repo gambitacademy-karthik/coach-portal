@@ -1,0 +1,43 @@
+.coach-portal-shell {
+  width: 100%;
+  min-height: 100vh;
+  background: #050811;
+}
+
+.coach-portal-frame {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+  border: 0;
+  background: #050811;
+}
+
+.coach-portal-error {
+  display: grid;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: #fecaca;
+  font: 600 1rem system-ui, sans-serif;
+}
+
+.coach-portal-error p {
+  margin: 0;
+}
+
+.coach-portal-error button {
+  justify-self: start;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #475569;
+  border-radius: 0.6rem;
+  background: #1e293b;
+  color: #f8fafc;
+  cursor: pointer;
+  font: inherit;
+}
+
+.coach-portal-loading {
+  margin: 0;
+  padding: 2rem;
+  color: #94a3b8;
+  font: 600 1rem system-ui, sans-serif;
+}

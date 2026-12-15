@@ -1,0 +1,2810 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #050811; color: #f8fafc;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trainings Manager (Super User) - Gambit Chess Academy</title>
+
+  <style>
+    :root, html, body {
+      background-color: #050811 !important;
+      background: #050811 !important;
+      color: #f8fafc !important;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .hidden { display: none !important; }
+  </style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body { font-family: 'Outfit', sans-serif; background-color: #050811; color: #f8fafc; }
+    .white-1e1d7 { background-color: #e2e8f0 !important; color: #334155; }
+    .black-3c85d { background-color: #475569 !important; color: #e2e8f0; }
+
+    .square-55d63, .piece-417db {
+      cursor: pointer !important;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .highlight-selected { background-color: rgba(59, 130, 246, 0.6) !important; box-shadow: inset 0 0 0 3px #3b82f6 !important; }
+    .highlight-hint { background-color: rgba(16, 185, 129, 0.5) !important; box-shadow: inset 0 0 0 3px #10b981 !important; }
+    .highlight-piece-hint { background-color: rgba(239, 68, 68, 0.85) !important; box-shadow: inset 0 0 0 3px #ef4444 !important; }
+    .highlight-last-move { background-color: rgba(245, 158, 11, 0.38) !important; }
+
+    .board-coord-container {
+      position: relative;
+      padding: 14px 14px 24px 24px;
+      background-color: #0f172a;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      width: 100%;
+      max-width: 520px;
+    }
+    #opening-board { width: 100% !important; aspect-ratio: 1 / 1; }
+    #opening-board .chessboard-63f37 { width: 100% !important; height: 100% !important; }
+    .board-file-labels {
+      display: flex; justify-content: space-around; position: absolute;
+      bottom: 5px; left: 24px; right: 14px; color: #94a3b8; font-size: 12px; font-weight: 800; font-family: monospace; text-transform: uppercase;
+    }
+    .board-rank-labels {
+      display: flex; flex-direction: column; justify-content: space-around; position: absolute;
+      top: 14px; bottom: 24px; left: 6px; width: 14px; color: #94a3b8; font-size: 12px; font-weight: 800; font-family: monospace; text-align: center;
+    }
+
+    .pgn-move-token {
+      display: inline-block; padding: 1px 5px; border-radius: 6px; cursor: pointer; margin: 1px;
+    }
+    .pgn-move-token:hover { background-color: rgba(99, 102, 241, 0.28); color: #fff; }
+    .pgn-move-active { background-color: #fbbf24 !important; color: #0f172a !important; font-weight: 900 !important; }
+    .pgn-variation-block {
+      display: block; margin: 4px 0 4px 12px; padding-left: 10px;
+      border-left: 2px solid #334155; color: #cbd5e1; font-size: 0.85em;
+    }
+    .pgn-comment { color: #60a5fa; font-weight: 400; margin: 0 3px; }
+
+    .dragging-card { opacity: 0.45 !important; border-color: #f59e0b !important; }
+    .drag-target-over { border-color: #38bdf8 !important; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45) !important; }
+    .dropzone-active { border-color: #fbbf24 !important; background-color: rgba(251, 191, 36, 0.08) !important; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in { animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    @keyframes recordingPulse {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { border-color: rgba(248, 113, 113, 1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .recording-active-border { animation: recordingPulse 1.8s infinite; }
+
+    .palette-btn.active-piece {
+      border-color: #f59e0b !important;
+      background-color: rgba(245, 158, 11, 0.25) !important;
+      box-shadow: 0 0 0 2px #f59e0b !important;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070a14; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white bg-[#050811]">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Hidden Single-File Reader for Editor/Create Modal -->
+  <input type="file" id="single-pgn-file-input" accept=".pgn,.txt" class="hidden" />
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4 animate-pop-in">
+      <div class="w-12 h-12 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center justify-center text-rose-400 mx-auto">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div class="text-center">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-white">Delete Item</h3>
+        <p id="confirm-modal-msg" class="text-xs text-slate-400 mt-1">Are you sure? This will remove the record from Supabase.</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button id="confirm-btn-cancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-xs transition">Cancel</button>
+        <button id="confirm-btn-action" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / MANAGE TRAINING METHOD MODAL -->
+  <div id="training-method-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 max-w-lg w-full rounded-3xl p-6 shadow-2xl space-y-4 my-8 animate-pop-in">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="text-lg font-black text-white flex items-center gap-2"><span>🎓</span> Manage Training Methods</h2>
+        <button onclick="closeMethodModal()" class="text-xs text-slate-400 hover:text-white font-bold">✕ Exit</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> New Training Method Name</label>
+          <input type="text" id="method-name-input" placeholder="e.g. Strategy Training, Rook Endgames, Master Games" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Icon (Emoji)</label>
+            <input type="text" id="method-icon-input" value="📘" maxlength="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white text-center text-base font-bold outline-none">
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              <button type="button" onclick="$('#method-icon-input').val('📖')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">📖</button>
+              <button type="button" onclick="$('#method-icon-input').val('⚔️')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">⚔️</button>
+              <button type="button" onclick="$('#method-icon-input').val('🏁')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">🏁</button>
+              <button type="button" onclick="$('#method-icon-input').val('⚡')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">⚡</button>
+              <button type="button" onclick="$('#method-icon-input').val('🧠')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">🧠</button>
+              <button type="button" onclick="$('#method-icon-input').val('🎯')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">🎯</button>
+              <button type="button" onclick="$('#method-icon-input').val('👑')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">👑</button>
+              <button type="button" onclick="$('#method-icon-input').val('♟️')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700">♟️</button>
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Card Accent Color</label>
+            <select id="method-color-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+              <option value="amber">Amber (Gold)</option>
+              <option value="indigo">Indigo (Blue-Violet)</option>
+              <option value="emerald">Emerald (Green)</option>
+              <option value="rose">Rose (Red-Pink)</option>
+              <option value="sky" selected>Sky (Cyan)</option>
+              <option value="purple">Purple (Violet)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Card Description (Shown on Student Portal)</label>
+          <textarea id="method-desc-input" rows="2" placeholder="Describe what students will master in this module..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white outline-none"></textarea>
+        </div>
+
+        <button onclick="saveNewTrainingMethod()" id="btn-save-method" class="w-full bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition">
+          + Add Training Method to Student Portal
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 space-y-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Existing Training Methods</span>
+        <div id="methods-manage-list" class="max-h-[180px] overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD .PGN / .TXT BATCH MODAL -->
+  <div id="upload-pgn-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 max-w-4xl w-full rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-6 animate-pop-in">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-lg font-black text-white flex items-center gap-2"><span>📤</span> Upload .PGN / .TXT Files</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Select one or multiple <code class="text-amber-300">.pgn</code> / <code class="text-amber-300">.txt</code> files (supports multi-game PGNs, custom <code class="text-emerald-300">[FEN]</code>, <code class="text-blue-300">{comments}</code> & <code class="text-indigo-300">(variations)</code>).</p>
+        </div>
+        <button onclick="closeUploadModal()" class="text-xs text-slate-400 hover:text-white font-bold px-2 py-1 rounded-lg bg-slate-800/60">✕ Exit</button>
+      </div>
+
+      <!-- DROPZONE -->
+      <div id="pgn-dropzone" class="border-2 border-dashed border-slate-700 hover:border-amber-400/70 bg-slate-950/70 rounded-2xl p-5 text-center cursor-pointer transition space-y-2">
+        <input type="file" id="batch-pgn-file-input" accept=".pgn,.txt" multiple class="hidden" />
+        <div class="text-2xl">📂</div>
+        <p class="text-xs sm:text-sm font-bold text-white">Drag & drop <span class="text-amber-400">.pgn</span> or <span class="text-amber-400">.txt</span> files here, or <span class="text-indigo-400 underline">browse files</span></p>
+        <p class="text-[11px] text-slate-400">Auto-reads <code class="text-slate-300">[Event]</code>, <code class="text-slate-300">[White]</code>, <code class="text-slate-300">[Black]</code>, <code class="text-slate-300">[Round]</code>, <code class="text-slate-300">[ECO]</code>, <code class="text-slate-300">[FEN]</code> &amp; preserves natural file order.</p>
+      </div>
+
+      <!-- BATCH SETTINGS -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs bg-slate-950 border border-slate-800 rounded-2xl p-3.5">
+        <div class="sm:col-span-3">
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Training Module</label>
+          <select id="upload-training-type" onchange="refreshChapterDatalist(this.value)" class="training-type-select w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-amber-300 font-bold outline-none focus:ring-1 focus:ring-amber-400"></select>
+        </div>
+        <div class="sm:col-span-4">
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Chapter / Topic Name</label>
+          <input type="text" id="upload-opening-name" list="openings-datalist" placeholder="e.g. Catalan Theory / Rook Endgames" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-300 mb-1">Default Side</label>
+          <select id="upload-default-side" onchange="applyBatchSide(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+            <option value="White">White</option>
+            <option value="Black">Black</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block font-bold text-slate-300 mb-1">Level &amp; Extra Tags</label>
+          <div class="flex gap-1.5">
+            <select id="upload-default-level" class="w-1/2 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-white font-bold outline-none">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate" selected>Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+            <input type="text" id="upload-extra-tags" placeholder="Tags..." class="w-1/2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white outline-none">
+          </div>
+        </div>
+      </div>
+
+      <!-- PARSED QUEUE PREVIEW -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs px-1">
+          <span id="upload-queue-summary" class="font-bold text-slate-300">No files loaded yet.</span>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleAllUploadItems(true)" class="text-[11px] text-indigo-400 hover:underline font-bold">Select All</button>
+            <span class="text-slate-600">|</span>
+            <button onclick="clearUploadQueue()" class="text-[11px] text-rose-400 hover:underline font-bold">Clear Queue</button>
+          </div>
+        </div>
+        <div id="upload-queue-container" class="bg-slate-950 border border-slate-800 rounded-2xl max-h-[280px] overflow-y-auto divide-y divide-slate-800/80">
+          <div class="p-8 text-center text-xs text-slate-500">Upload <code>.pgn</code> or <code>.txt</code> files above to preview parsed lines before saving to Supabase.</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-2 border-t border-slate-800">
+        <button onclick="closeUploadModal()" class="px-5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl text-xs">Cancel</button>
+        <button onclick="commitBatchUpload()" id="btn-commit-upload" disabled class="flex-1 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-blue-950 font-black py-3 rounded-xl text-xs shadow-lg transition">
+          📤 Upload Lines to Cloud
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE TRAINING LINE MODAL -->
+  <div id="create-line-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 max-w-xl w-full rounded-3xl p-6 shadow-2xl space-y-4 my-8 animate-pop-in">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="text-lg font-black text-white flex items-center gap-2"><span>📖</span> Create Training Line / Position</h2>
+        <div class="flex items-center gap-2">
+          <button onclick="triggerSingleFileLoad('create')" class="text-[11px] bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold px-2.5 py-1 rounded-lg transition">📂 Load .pgn / .txt</button>
+          <button onclick="closeCreateModal()" class="text-xs text-slate-400 hover:text-white font-bold">✕ Exit</button>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs max-h-[75vh] overflow-y-auto pr-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Training Module</label>
+            <select id="new-training-type" onchange="refreshChapterDatalist(this.value)" class="training-type-select w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-amber-300 font-bold outline-none focus:ring-1 focus:ring-amber-400"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Chapter / Topic Name</label>
+            <input type="text" id="new-opening-name" list="openings-datalist" placeholder="e.g. Catalan Theory / Pin Tactics" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+            <datalist id="openings-datalist"></datalist>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Line / Position Title</label>
+          <input type="text" id="new-line-title" placeholder="e.g. Lucena Position / Catalan Mainline" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Side</label>
+            <select id="new-side" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+              <option value="White">White</option>
+              <option value="Black">Black</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Level</label>
+            <select id="new-level" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate" selected>Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Result</label>
+            <select id="new-result" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+              <option value="*">*</option>
+              <option value="1-0">1-0</option>
+              <option value="0-1">0-1</option>
+              <option value="1/2-1/2">1/2-1/2</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Annotated PGN or [FEN] (Supports [FEN], {comments}, (variations))</label>
+          <textarea id="new-pgn" rows="7" placeholder="1. d4 d5 2. c4 e6 ... (or paste [FEN &quot;...&quot;] and solution moves)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-[11px] outline-none focus:ring-1 focus:ring-amber-400"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Description</label>
+          <textarea id="new-desc" rows="2" placeholder="Key ideas and plans..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Tags (Comma separated)</label>
+          <input type="text" id="new-tags" placeholder="e.g. Catalan, Endgame, Tactics" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none">
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-3 border-t border-slate-800">
+        <button onclick="closeCreateModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl text-xs">Exit</button>
+        <button onclick="saveNewOpeningLine()" id="btn-save-new-line" class="flex-1 bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-3 rounded-xl text-xs shadow-lg">Save to Cloud</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMOTION MODAL -->
+  <div id="promotion-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4" style="display: none;">
+    <div class="bg-slate-900 border border-slate-800 max-w-xs w-full rounded-2xl p-5 shadow-2xl text-center relative animate-pop-in">
+      <h3 class="text-base font-bold text-white mb-1">Pawn Promotion</h3>
+      <p class="text-xs text-slate-400 mb-4">Select piece to promote:</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button data-piece="q" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♕</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Queen (Q)</span>
+        </button>
+        <button data-piece="n" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♘</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Knight (N)</span>
+        </button>
+        <button data-piece="r" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♖</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Rook (R)</span>
+        </button>
+        <button data-piece="b" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♗</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Bishop (B)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION HEADER -->
+  <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-40 px-3 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div onclick="window.top.location.href = './index.html'" class="flex items-center space-x-3 cursor-pointer group">
+        <div class="bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 p-2.5 rounded-2xl font-bold shadow-md text-lg group-hover:scale-105 transition-transform">👑</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-wide flex items-center gap-2">
+            Trainings Manager
+            <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-mono font-bold">SUPER USER</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">Master Mode: <span class="text-amber-400 font-bold">Board Editor • Engine • Multi-Variations • Live Sync</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="window.top.location.href = './index.html'" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Coach
+        </button>
+        <button onclick="openMethodModal()" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition active:scale-95">
+          <span>🎓</span> + Training Method
+        </button>
+        <button onclick="openUploadModal(state.activeOpeningName || '')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition active:scale-95">
+          <i data-lucide="upload" class="w-4 h-4"></i> Upload PGN / TXT
+        </button>
+        <button onclick="openCreateModal(state.activeOpeningName || '')" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition active:scale-95">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Create Line
+        </button>
+        <button onclick="fetchAllData(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-400"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-5 flex-1 flex flex-col space-y-5">
+
+    <!-- TRAINING METHOD TABS BAR -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2">
+      <div id="training-method-tabs" class="flex flex-wrap items-center gap-1.5">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="flex items-center gap-2 shrink-0 px-1">
+        <span id="total-lines-badge" class="px-2.5 py-1 bg-amber-400/15 text-amber-300 border border-amber-400/30 rounded-lg text-[11px] font-mono font-bold">0 Total Lines</span>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: CHAPTERS GRID FOR ACTIVE TRAINING METHOD -->
+    <div id="chapters-grid-screen" class="space-y-5">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-xl">
+        <div>
+          <h2 id="chapters-main-title" class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+            <span>📖</span> Openings
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            💡 <b class="text-amber-400">Super User Tools:</b> Upload <code class="text-slate-200">.pgn</code> or <code class="text-slate-200">.txt</code> files into <span id="active-training-inline" class="text-white font-bold">Openings</span>, or click any chapter to edit positions, answers &amp; variations live.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openUploadModal()" class="px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 rounded-xl text-xs font-bold transition">
+            📤 Batch Upload .PGN / .TXT
+          </button>
+          <button id="btn-seed-catalan" onclick="seedCatalanSample()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition">
+            ⚡ Seed Sample Catalan
+          </button>
+        </div>
+      </div>
+
+      <div id="chapters-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+    </div>
+
+    <!-- SCREEN 2: TRAINING EDITOR ARENA (3 COLUMNS: LINES LIST | BOARD + EDITOR + ENGINE | ANSWERS + VARIATIONS + METADATA) -->
+    <div id="opening-arena-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- COLUMN 1: REORDERABLE LINES / POSITIONS LIST -->
+      <div class="lg:col-span-4 xl:col-span-3 bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-xl flex flex-col space-y-3 order-2 lg:order-1">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span>📋</span> Lines / Positions
+              <span id="lines-badge-count" class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md font-mono font-bold">0</span>
+            </h3>
+            <p class="text-[10px] text-slate-400 mt-0.5">Drag or click ▲ ▼ to reorder.</p>
+          </div>
+          <div id="sync-status" class="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Synced ✓</div>
+        </div>
+        <div id="lines-reorder-list" class="space-y-2 max-h-[640px] overflow-y-auto pr-1"></div>
+        <div class="space-y-2 pt-1">
+          <button onclick="openCreateModal(state.activeOpeningName)" class="w-full py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 font-bold text-xs transition">+ Add Line / Position</button>
+          <button onclick="openUploadModal(state.activeOpeningName)" class="w-full py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs transition">📤 Upload .PGN / .TXT to Chapter</button>
+        </div>
+      </div>
+
+      <!-- COLUMN 2: INTERACTIVE BOARD + STOCKFISH + BOARD EDITOR + FEN FEEDER + PGN TREE -->
+      <div class="lg:col-span-8 xl:col-span-5 flex flex-col items-center space-y-2.5 order-1 lg:order-2">
+
+        <!-- TOP HEADER + MODE PILL -->
+        <div class="w-full max-w-[520px] flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 p-2.5 sm:p-3 rounded-2xl shadow-lg">
+          <button onclick="exitOpeningArena()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow transition active:scale-95 shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4 stroke-[3]"></i> <span id="arena-back-label">Back</span>
+          </button>
+
+          <div id="mode-pill" class="px-2.5 py-1 rounded-xl text-[11px] font-black flex items-center gap-1.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="mode-text">Study &amp; Test Mode</span>
+          </div>
+
+          <div class="text-right truncate min-w-0">
+            <div class="text-[10px] text-amber-400 font-mono font-bold truncate"><span id="arena-training-badge">Openings</span> • <span id="arena-line-counter">Line #1</span></div>
+            <h3 id="arena-opening-heading" class="text-xs sm:text-sm font-extrabold text-white truncate">Chapter Name</h3>
+          </div>
+        </div>
+
+        <!-- STOCKFISH ENGINE ANALYSIS BAR -->
+        <div class="w-full max-w-[520px] bg-slate-900 border border-slate-800 rounded-2xl p-2.5 shadow-md flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="engine-toggle-btn" onclick="toggleStockfishEngine()" class="px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 bg-slate-800 text-slate-400 border border-slate-700 transition active:scale-95">
+                <span id="engine-toggle-icon" class="text-xs">✕</span>
+                <span id="engine-toggle-label">Engine Off</span>
+              </button>
+              <span id="engine-eval-score" class="font-mono text-sm font-black text-slate-300 px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800">+0.0</span>
+              <div class="text-[10px] font-mono font-bold text-slate-400">
+                <span class="text-emerald-400">SF 10</span> <span id="engine-depth-display" class="text-slate-500">(Depth 0)</span>
+              </div>
+            </div>
+            <button onclick="evaluateCurrentPosition()" title="Force Engine Re-Evaluation" class="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-950 border border-slate-800 text-xs">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="engine-pv-line" class="text-xs font-mono text-slate-300 bg-slate-950 p-2 rounded-xl border border-slate-800/80 truncate min-h-[28px] flex items-center">
+            <span class="text-slate-500 italic">Toggle engine on to calculate top lines...</span>
+          </div>
+        </div>
+
+        <!-- TURN DISPLAY + SWITCH TURN + CLEAR / START POS -->
+        <div class="w-full max-w-[520px] flex flex-wrap justify-between items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+          <div class="flex items-center space-x-2">
+            <span id="turn-dot" class="w-3.5 h-3.5 rounded-full bg-white border border-slate-400"></span>
+            <span id="turn-indicator" class="text-xs font-bold text-slate-200">White to Move</span>
+            <button onclick="toggleSideToMove()" title="Switch side to move and save live" class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition active:scale-95 flex items-center gap-1">
+              <i data-lucide="repeat" class="w-3 h-3"></i> Switch Turn
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="editorSetStartPos()" title="Reset editor board to standard starting position" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">Start Pos</button>
+            <button onclick="editorClearBoard()" title="Clear all pieces to build a custom puzzle/endgame" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition">Clear Board</button>
+          </div>
+        </div>
+
+        <!-- BOARD EDITOR PALETTE (BLACK PIECES - TOP) -->
+        <div id="black-palette-container" class="w-full max-w-[520px] p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
+          <button onclick="selectEditorPiece(null)" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 active-piece" title="Hand / Move Tool" data-tool="hand">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+          </button>
+          <button onclick="selectEditorPiece('k')" data-piece-code="k" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black King">♚</button>
+          <button onclick="selectEditorPiece('q')" data-piece-code="q" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Queen">♛</button>
+          <button onclick="selectEditorPiece('r')" data-piece-code="r" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Rook">♜</button>
+          <button onclick="selectEditorPiece('b')" data-piece-code="b" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Bishop">♝</button>
+          <button onclick="selectEditorPiece('n')" data-piece-code="n" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Knight">♞</button>
+          <button onclick="selectEditorPiece('p')" data-piece-code="p" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Pawn">♟</button>
+          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" title="Delete Piece" data-tool="trash">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- CHESSBOARD CONTAINER -->
+        <div class="board-coord-container" id="board-container-el">
+          <div id="rank-labels" class="board-rank-labels">
+            <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+          </div>
+          <div id="opening-board" class="w-full aspect-square rounded-xl overflow-hidden border border-slate-700/60 shadow-inner"></div>
+          <div id="file-labels" class="board-file-labels">
+            <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+          </div>
+
+          <!-- POPUP OVERLAY -->
+          <div id="board-popup-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4 rounded-3xl" style="display: none;">
+            <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-center max-w-[280px] w-full animate-pop-in relative">
+              <div id="popup-icon-container" class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-black mx-auto mb-3 shadow-lg">✓</div>
+              <h3 id="popup-title" class="text-base font-extrabold text-white tracking-wide mb-1">Great Job!</h3>
+              <p id="popup-desc" class="text-[11px] text-slate-300 font-medium mb-4">Updated!</p>
+              <button id="popup-action-btn" class="hidden w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition active:scale-95">Got it</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOARD EDITOR PALETTE (WHITE PIECES - BOTTOM) -->
+        <div id="white-palette-container" class="w-full max-w-[520px] p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
+          <button onclick="selectEditorPiece(null)" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 active-piece" title="Hand / Move Tool" data-tool="hand">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+          </button>
+          <button onclick="selectEditorPiece('K')" data-piece-code="K" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White King">♔</button>
+          <button onclick="selectEditorPiece('Q')" data-piece-code="Q" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Queen">♕</button>
+          <button onclick="selectEditorPiece('R')" data-piece-code="R" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Rook">♖</button>
+          <button onclick="selectEditorPiece('B')" data-piece-code="B" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Bishop">♗</button>
+          <button onclick="selectEditorPiece('N')" data-piece-code="N" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Knight">♘</button>
+          <button onclick="selectEditorPiece('P')" data-piece-code="P" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Pawn">♙</button>
+          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" title="Delete Piece" data-tool="trash">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- FEN FEEDER BAR -->
+        <div class="w-full max-w-[520px] bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-1.5 shadow">
+          <span class="text-xs font-mono font-bold text-slate-400 pl-1 shrink-0">FEN:</span>
+          <input type="text" id="fen-feeder-input" placeholder="Paste or edit FEN here..." class="w-full bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 px-2.5 py-1.5 rounded-xl outline-none focus:ring-1 focus:ring-amber-400">
+          <button onclick="copyCurrentFen()" title="Copy FEN" class="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition shrink-0">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+          <button onclick="applyFenFromFeeder()" title="Load FEN onto board" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-blue-950 font-bold text-xs transition shrink-0">Load</button>
+          <button onclick="saveEditedPositionToCloud()" title="Save edited position as starting FEN in Supabase (no duplicates)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shrink-0">Save Pos</button>
+        </div>
+
+        <!-- 4-BUTTON STEPPER & LINE NAVIGATION -->
+        <div class="w-full max-w-[520px] grid grid-cols-4 gap-2">
+          <button onclick="prevLine()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 rounded-2xl text-xs border border-slate-700 transition active:scale-95">❮ Prev Line</button>
+          <button onclick="stepBackward()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2.5 rounded-2xl text-xs border border-slate-700 transition active:scale-95">◀ Move Back</button>
+          <button onclick="stepForward()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2.5 rounded-2xl text-xs border border-slate-700 transition active:scale-95">Move Fwd ▶</button>
+          <button onclick="nextLine()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 rounded-2xl text-xs shadow-lg transition active:scale-95">Next Line ❯</button>
+        </div>
+
+        <!-- SUB-CONTROLS BAR -->
+        <div class="w-full max-w-[520px] grid grid-cols-5 gap-1.5">
+          <button onclick="goToStart()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 rounded-2xl text-xs font-mono font-bold active:scale-95">|◀ Start</button>
+          <button onclick="goToEnd()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 rounded-2xl text-xs font-mono font-bold active:scale-95">End ▶|</button>
+          <button onclick="giveSuperHint()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-400 py-2 rounded-2xl text-xs font-semibold active:scale-95">💡 Hint</button>
+          <button onclick="flipBoard()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 rounded-2xl text-xs font-semibold active:scale-95">🔄 Flip</button>
+          <button onclick="toggleEditorPalette()" id="editor-toggle-btn" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sky-400 py-2 rounded-2xl text-xs font-semibold active:scale-95">🛠️ Editor</button>
+        </div>
+
+        <!-- LIVE PGN TREE PREVIEW -->
+        <div class="w-full max-w-[520px] bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2 shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">Annotated Move Tree (Click any move)</span>
+            <button onclick="addCommentToSelectedMove()" class="text-[11px] bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold px-2.5 py-1 rounded-lg transition">💬 Add Comment</button>
+          </div>
+          <div id="pgn-tree-preview" class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs leading-relaxed text-slate-200 max-h-[220px] overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- COLUMN 3: ANSWERS / VARIATIONS RECORDER + METADATA & PGN EDITOR -->
+      <div class="lg:col-span-12 xl:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col space-y-4 order-3">
+
+        <!-- PART A: RECORD ANSWERS & VARIATIONS (SAME AS PUZZLES PORTAL) -->
+        <div class="space-y-3">
+          <h3 class="text-base font-extrabold text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+            <span>Solution &amp; Variations</span>
+            <span id="active-sum-title" class="text-xs font-mono font-normal text-amber-400">Line #1</span>
+          </h3>
+
+          <div id="status-box" class="p-3 bg-slate-950 rounded-2xl border border-slate-800 text-xs text-slate-300 leading-relaxed min-h-[46px] flex items-center">
+            Select Hand tool to test moves, or click <b class="text-amber-400 ml-1">Edit Main</b> / <b class="text-amber-400 ml-1">+ Add Var</b> to record answers live!
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[11px] px-1">
+              <span class="font-bold uppercase tracking-wider text-slate-400">Accepted Lines &amp; Variations</span>
+              <span id="total-variations-count" class="font-mono text-amber-400 font-bold">1 line</span>
+            </div>
+            <div id="all-variations-container" class="space-y-2 max-h-[200px] overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <div id="normal-actions-panel" class="grid grid-cols-2 gap-2">
+            <button onclick="enterAnswerRecordMode('main')" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5 active:scale-95">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Main
+            </button>
+            <button onclick="enterAnswerRecordMode('new_var')" class="bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-400"></i> + Add Var
+            </button>
+          </div>
+
+          <div id="record-actions-panel" class="hidden space-y-2">
+            <button onclick="saveRecordedAnswerToSupabase()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-2 active:scale-95">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> <span id="save-record-btn-text">Save Answer to Cloud</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="undoLastRecordedMove()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                <i data-lucide="undo" class="w-3.5 h-3.5"></i> Undo Move
+              </button>
+              <button onclick="cancelAnswerRecordMode()" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800 text-rose-300 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> Cancel Edit
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PART B: LINE METADATA & RAW PGN EDITOR -->
+        <div class="pt-3 border-t border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">Line Metadata &amp; PGN</h3>
+            <button onclick="triggerSingleFileLoad('edit')" class="text-[11px] bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold px-2.5 py-1 rounded-lg transition">📂 Load .pgn / .txt</button>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-slate-400 mb-1">Training Module</label>
+                <select id="edit-training-type" class="training-type-select w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-amber-300 font-bold outline-none focus:ring-1 focus:ring-amber-400"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-400 mb-1">Chapter / Topic</label>
+                <input type="text" id="edit-opening-name" list="openings-datalist" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-400 mb-1">Line / Position Title</label>
+              <input type="text" id="edit-line-title" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-bold text-slate-400 mb-1">Side</label>
+                <select id="edit-side" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+                  <option value="White">White</option>
+                  <option value="Black">Black</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-400 mb-1">Level</label>
+                <select id="edit-level" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-400 mb-1">Result</label>
+                <select id="edit-result" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+                  <option value="*">*</option>
+                  <option value="1-0">1-0</option>
+                  <option value="0-1">0-1</option>
+                  <option value="1/2-1/2">1/2-1/2</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-bold text-slate-400">Annotated PGN</label>
+                <button onclick="previewEditedPgn()" class="text-[10px] text-amber-400 hover:underline font-bold">↻ Preview Tree</button>
+              </div>
+              <textarea id="edit-pgn" rows="5" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-200 font-mono text-[11px] outline-none focus:ring-1 focus:ring-amber-400"></textarea>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-400 mb-1">Description</label>
+              <textarea id="edit-desc" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white outline-none"></textarea>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-400 mb-1">Tags (Comma separated)</label>
+              <input type="text" id="edit-tags" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
+            <button onclick="saveActiveLineToSupabase()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5 active:scale-95">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Save All Metadata &amp; PGN to Cloud
+            </button>
+            <button onclick="deleteLineById(state.activeStudy?.id)" class="w-full bg-rose-950/50 hover:bg-rose-900/70 border border-rose-900/60 text-rose-300 font-bold py-2.5 rounded-xl text-xs transition active:scale-95">
+              🗑️ Delete This Individual Line / Position
+            </button>
+            <button id="btn-delete-entire-opening" onclick="deleteOpeningByName(state.activeOpeningName)" class="w-full bg-slate-950 hover:bg-rose-950/50 border border-slate-800 text-slate-400 hover:text-rose-400 font-bold py-2 rounded-xl text-xs transition active:scale-95">
+              Delete Entire Chapter
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://jchcpqbekeimcdpjlmvi.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjaGNwcWJla2VpbWNkcGpsbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NDYyNTQsImV4cCI6MjA5MTQyMjI1NH0.PF1bX5BVjNZrGScO5VsutwO4tZFewX5JO3GjyKUcG5I';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage } }) : null;
+    const PIECE_THEME = 'https://cdn.jsdelivr.net/gh/oakmac/chessboardjs@master/website/img/chesspieces/wikipedia/{piece}.png';
+    const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+    const DEFAULT_TRAINING_METHODS = [
+      { name: 'Openings', icon: '📖', description: 'Master opening theory, annotated sidelines, and interactive repertoire drills.', accent_color: 'amber', order_index: 1 },
+      { name: 'Middle game training', icon: '⚔️', description: 'Learn pawn structures, piece maneuvering, attacking plans, and positional strategy.', accent_color: 'indigo', order_index: 2 },
+      { name: 'Endgame Training', icon: '🏁', description: 'Study essential king & pawn, rook, and minor-piece endgame techniques.', accent_color: 'emerald', order_index: 3 },
+      { name: 'Tactics Training', icon: '⚡', description: 'Sharpen calculation with annotated tactical motifs, combinations, and drills.', accent_color: 'rose', order_index: 4 }
+    ];
+
+    const state = {
+      trainingMethods: [...DEFAULT_TRAINING_METHODS],
+      activeTrainingType: 'Openings',
+      allStudies: [],
+      openingsMap: {},
+      openingNames: [],
+      activeOpeningName: null,
+      activeLines: [],
+      currentIndex: 0,
+      activeStudy: null,
+      treeRoot: null,
+      nodeMap: {},
+      currentNode: null,
+      board: null,
+      orientation: 'white',
+      draggedIdx: null,
+      uploadQueue: [],
+      singleLoadTarget: 'create',
+
+      // Board Editor & FEN State
+      isEditorActive: true,
+      selectedEditorPiece: null,
+      editorBoardFen: START_FEN,
+      selectedSquare: null,
+      lastTapHandledTime: 0,
+      pendingPromotion: null,
+
+      // Recording Mode State
+      isRecordMode: false,
+      recordModeType: 'main', // 'main' | 'new_var' | 'edit_var'
+      recordBaseNode: null,
+      recordEditHeadId: null,
+      recordGame: new Chess(),
+      recordedMoves: [],
+
+      // Stockfish State
+      stockfishWorker: null,
+      engineEnabled: false,
+      currentEval: '+0.0',
+      currentDepth: 0,
+
+      // Popup / Realtime Guard
+      currentPopupCallback: null,
+      suppressRealtimeUntil: 0
+    };
+
+    function showToast(msg, type = 'info') {
+      const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-indigo-600 text-white', amber: 'bg-amber-400 text-blue-950' };
+      const toast = $(`<div class="pointer-events-auto px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold ${colors[type] || colors.info}">${msg}</div>`);
+      $('#toast-container').append(toast);
+      setTimeout(() => toast.fadeOut(250, () => toast.remove()), 2800);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      $('#confirm-modal-title').text(title);
+      $('#confirm-modal-msg').text(message);
+      $('#confirm-modal').removeClass('hidden');
+      $('#confirm-btn-action').off('click').one('click', () => { $('#confirm-modal').addClass('hidden'); if (onConfirm) onConfirm(); });
+      $('#confirm-btn-cancel').off('click').one('click', () => { $('#confirm-modal').addClass('hidden'); });
+    }
+
+    function showGenericPopup(iconHTML, title, desc, iconBgClass, buttonText = null, callback = null) {
+      $('#popup-icon-container').html(iconHTML).attr('class', `w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-black mx-auto mb-3 shadow-lg ${iconBgClass}`);
+      $('#popup-title').text(title);
+      $('#popup-desc').text(desc);
+      state.currentPopupCallback = callback;
+      if (buttonText) $('#popup-action-btn').text(buttonText).removeClass('hidden');
+      else $('#popup-action-btn').addClass('hidden');
+      $('#board-popup-overlay').removeClass('hidden').css('display', 'flex');
+    }
+
+    function dismissGenericPopup() {
+      $('#board-popup-overlay').addClass('hidden').css('display', 'none');
+      if (typeof state.currentPopupCallback === 'function') {
+        const cb = state.currentPopupCallback;
+        state.currentPopupCallback = null;
+        cb();
+      }
+    }
+
+    function broadcastLiveUpdate() {
+      try { new BroadcastChannel('gambit_openings_sync').postMessage({ ts: Date.now() }); } catch(e) {}
+    }
+
+    function getStudyTrainingType(study) {
+      return (study.training_type || 'Openings').trim();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // RECURSIVE PGN PARSER, MULTI-GAME SPLITTER & TREE SERIALIZER
+    // =========================================================================
+    const NAG_MAP = { '$1': '!', '$2': '?', '$3': '!!', '$4': '??', '$5': '!?', '$6': '?!' };
+
+    function tokenizePgnBody(body) {
+      const tokens = [];
+      let i = 0;
+      const len = body.length;
+      while (i < len) {
+        const ch = body[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (ch === '{') {
+          const end = body.indexOf('}', i + 1);
+          tokens.push({ type: 'comment', text: (end === -1 ? body.slice(i + 1) : body.slice(i + 1, end)).trim() });
+          i = end === -1 ? len : end + 1;
+          continue;
+        }
+        if (ch === ';') {
+          const end = body.indexOf('\n', i + 1);
+          tokens.push({ type: 'comment', text: (end === -1 ? body.slice(i + 1) : body.slice(i + 1, end)).trim() });
+          i = end === -1 ? len : end + 1;
+          continue;
+        }
+        if (ch === '(') { tokens.push({ type: 'var_start' }); i++; continue; }
+        if (ch === ')') { tokens.push({ type: 'var_end' }); i++; continue; }
+        let j = i;
+        while (j < len && !/[\s{}();]/.test(body[j])) j++;
+        let word = body.slice(i, j);
+        i = j;
+        if (!word) continue;
+        if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(word)) continue;
+        if (/^\$\d+$/.test(word)) {
+          tokens.push({ type: 'nag', text: NAG_MAP[word] || '' });
+          continue;
+        }
+        if (/^\d+\.+$/.test(word) || /^\.+$/.test(word)) continue;
+        const m = word.match(/^(\d+\.+)(.+)$/);
+        if (m) word = m[2];
+        tokens.push({ type: 'move', san: word });
+      }
+      return tokens;
+    }
+
+    function parsePgnToTree(pgnText) {
+      const headers = {};
+      let body = (pgnText || '').replace(/\r\n/g, '\n').replace(/^\uFEFF/, '');
+      body = body.replace(/^\s*\[([A-Za-z0-9_]+)\s+"([^"]*)"\]\s*$/gm, (_, k, v) => {
+        headers[k] = v;
+        return '';
+      });
+
+      const initialFen = headers.FEN || START_FEN;
+      const nodeMap = {};
+      let nodeCounter = 0;
+      const root = { id: 'node_0', parent: null, fen: initialFen, san: null, from: null, to: null, color: null, moveNumber: 0, ply: 0, nag: '', comment: '', children: [] };
+      nodeMap[root.id] = root;
+
+      let currentNode = root;
+      const stack = [];
+      let moveCount = 0;
+      let commentCount = 0;
+      let variationCount = 0;
+
+      for (let t of tokenizePgnBody(body)) {
+        if (t.type === 'comment') {
+          if (currentNode) {
+            currentNode.comment = currentNode.comment ? `${currentNode.comment} ${t.text}` : t.text;
+            commentCount++;
+          }
+        } else if (t.type === 'nag') {
+          if (currentNode && currentNode.san) currentNode.nag = t.text;
+        } else if (t.type === 'var_start') {
+          stack.push(currentNode);
+          currentNode = currentNode.parent || root;
+          variationCount++;
+        } else if (t.type === 'var_end') {
+          if (stack.length > 0) currentNode = stack.pop();
+        } else if (t.type === 'move') {
+          let rawSan = t.san.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O');
+          let nag = '';
+          const nagMatch = rawSan.match(/([!?]+)$/);
+          if (nagMatch) { nag = nagMatch[1]; rawSan = rawSan.slice(0, -nag.length); }
+          const chess = new Chess(currentNode.fen);
+          const turnBefore = chess.turn();
+          const fullMoveNum = parseInt(currentNode.fen.split(' ')[5] || '1', 10);
+          const moveObj = chess.move(rawSan, { sloppy: true });
+          if (!moveObj) continue;
+          let existing = currentNode.children.find(c => c.san === moveObj.san);
+          if (existing) { currentNode = existing; continue; }
+          nodeCounter++;
+          moveCount++;
+          const newNode = {
+            id: `node_${nodeCounter}`,
+            parent: currentNode,
+            fen: chess.fen(),
+            san: moveObj.san,
+            from: moveObj.from,
+            to: moveObj.to,
+            color: turnBefore,
+            moveNumber: fullMoveNum,
+            ply: currentNode.ply + 1,
+            nag,
+            comment: '',
+            children: []
+          };
+          nodeMap[newNode.id] = newNode;
+          currentNode.children.push(newNode);
+          currentNode = newNode;
+        }
+      }
+      return { headers, root, nodeMap, moveCount, commentCount, variationCount };
+    }
+
+    function serializeTreeToPgn(root) {
+      function serSeq(startNode, forceNum) {
+        const parts = [];
+        let cur = startNode;
+        let needNum = forceNum;
+        while (cur) {
+          if (cur.color === 'w') parts.push(`${cur.moveNumber}. ${cur.san}${cur.nag || ''}`);
+          else if (needNum) parts.push(`${cur.moveNumber}... ${cur.san}${cur.nag || ''}`);
+          else parts.push(`${cur.san}${cur.nag || ''}`);
+          needNum = false;
+          if (cur.comment) { parts.push(`{${cur.comment}}`); needNum = true; }
+          if (cur.parent && cur.parent.children.length > 1 && cur.parent.children[0].id === cur.id) {
+            cur.parent.children.slice(1).forEach(v => {
+              parts.push(`(${serSeq(v, true)})`);
+            });
+            needNum = true;
+          }
+          cur = cur.children[0] || null;
+        }
+        return parts.join(' ');
+      }
+      const movetext = root.children.length ? serSeq(root.children[0], true) : '*';
+      if (root.fen && root.fen !== START_FEN) {
+        return `[FEN "${root.fen}"]\n\n${movetext}`;
+      }
+      return movetext;
+    }
+
+    function splitMultiGamePgn(rawText) {
+      const text = (rawText || '').replace(/\uFEFF/g, '').replace(/\r\n/g, '\n').trim();
+      if (!text) return [];
+      const lines = text.split('\n');
+      const games = [];
+      let currentLines = [];
+      let seenMoveText = false;
+      let braceDepth = 0;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        const isHeaderLine = braceDepth === 0 && /^\[[A-Za-z0-9_]+\s+"[^"]*"\]$/.test(trimmed);
+
+        if (isHeaderLine && seenMoveText) {
+          const chunk = currentLines.join('\n').trim();
+          if (chunk) games.push(chunk);
+          currentLines = [];
+          seenMoveText = false;
+        }
+
+        currentLines.push(line);
+        for (let i = 0; i < line.length; i++) {
+          if (line[i] === '{') braceDepth++;
+          else if (line[i] === '}' && braceDepth > 0) braceDepth--;
+        }
+        if (!isHeaderLine && trimmed.length > 0) seenMoveText = true;
+      }
+
+      const lastChunk = currentLines.join('\n').trim();
+      if (lastChunk) games.push(lastChunk);
+      return games;
+    }
+
+    function cleanFilenameTitle(filename) {
+      return (filename || '').replace(/\.(pgn|txt)$/i, '').replace(/^\d+[\.\-\s]+/, '').trim() || (filename || '').replace(/\.(pgn|txt)$/i, '');
+    }
+
+    function extractLeadingNumber(filename, headers) {
+      if (headers && headers.Round && /^\d+$/.test(headers.Round.trim())) return parseInt(headers.Round.trim(), 10);
+      const m = (filename || '').match(/^(\d+)/);
+      return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER;
+    }
+
+    function buildParsedLineFromChunk(chunk, filename, gameIndex, totalGamesInFile) {
+      const parsed = parsePgnToTree(chunk);
+      const h = parsed.headers || {};
+      const isUsefulTag = (val) => {
+        if (!val) return false;
+        const v = val.trim();
+        return v !== '' && v !== '?' && !/^(white|black)$/i.test(v);
+      };
+
+      let lineTitle = isUsefulTag(h.White) ? h.White.trim() : cleanFilenameTitle(filename);
+      if (totalGamesInFile > 1 && !isUsefulTag(h.White)) lineTitle = `${lineTitle} (Line ${gameIndex + 1})`;
+
+      let description = '';
+      if (isUsefulTag(h.Black)) description = h.Black.trim();
+      else if (parsed.root.comment) description = parsed.root.comment;
+
+      const validResults = ['*', '1-0', '0-1', '1/2-1/2'];
+      const result = validResults.includes((h.Result || '').trim()) ? h.Result.trim() : '*';
+      const tags = [];
+      if (h.ECO && h.ECO !== '?') tags.push(h.ECO.trim());
+
+      let detectedSide = $('#upload-default-side').val() || 'White';
+      if (h.FEN) {
+        try { if (new Chess(parsed.root.fen).turn() === 'b') detectedSide = 'Black'; } catch(e) {}
+      }
+
+      const sortOrder = extractLeadingNumber(filename, h);
+      const hasContent = parsed.moveCount > 0 || !!h.FEN;
+
+      return {
+        uid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        included: hasContent,
+        filename,
+        sortOrder,
+        subOrder: gameIndex,
+        eventName: isUsefulTag(h.Event) ? h.Event.trim() : '',
+        line_title: lineTitle,
+        description,
+        side: detectedSide,
+        result,
+        tags,
+        pgn: chunk.trim(),
+        moveCount: parsed.moveCount,
+        commentCount: parsed.commentCount,
+        variationCount: parsed.variationCount,
+        hasFen: !!h.FEN
+      };
+    }
+
+    // =========================================================================
+    // MANAGE TRAINING METHODS MODAL
+    // =========================================================================
+    function openMethodModal() {
+      $('#method-name-input').val('');
+      $('#method-icon-input').val('📘');
+      $('#method-desc-input').val('');
+      renderMethodsManageList();
+      $('#training-method-modal').removeClass('hidden');
+    }
+    function closeMethodModal() { $('#training-method-modal').addClass('hidden'); }
+
+    function renderMethodsManageList() {
+      const list = $('#methods-manage-list').empty();
+      state.trainingMethods.forEach(m => {
+        const count = state.allStudies.filter(s => getStudyTrainingType(s).toLowerCase() === m.name.toLowerCase()).length;
+        const row = $(`
+          <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-base">${escapeHtml(m.icon || '📖')}</span>
+              <div class="truncate">
+                <span class="font-bold text-white">${escapeHtml(m.name)}</span>
+                <span class="text-[10px] text-slate-400 font-mono ml-1.5">(${count} lines)</span>
+              </div>
+            </div>
+            ${m.id ? `<button class="btn-del-method text-slate-500 hover:text-rose-400 text-xs font-bold px-2 py-1" title="Remove training method">✕</button>` : `<span class="text-[10px] text-slate-500 font-mono">Default</span>`}
+          </div>
+        `);
+        if (m.id) row.find('.btn-del-method').on('click', () => deleteTrainingMethod(m));
+        list.append(row);
+      });
+    }
+
+    async function saveNewTrainingMethod() {
+      const name = $('#method-name-input').val().trim();
+      const icon = $('#method-icon-input').val().trim() || '📘';
+      const accent_color = $('#method-color-select').val() || 'sky';
+      const description = $('#method-desc-input').val().trim() || `Study annotated lessons and interactive drills for ${name}.`;
+
+      if (!name) return showToast('Enter a Training Method name!', 'error');
+      if (state.trainingMethods.some(m => m.name.toLowerCase() === name.toLowerCase())) {
+        return showToast(`"${name}" already exists!`, 'error');
+      }
+
+      $('#btn-save-method').prop('disabled', true).text('Saving...');
+      try {
+        const { error } = await supabaseClient.from('training_methods').insert([{
+          name, icon, description, accent_color, order_index: state.trainingMethods.length + 1
+        }]);
+        if (error) throw error;
+
+        state.activeTrainingType = name;
+        closeMethodModal();
+        broadcastLiveUpdate();
+        showToast(`✓ Added Training Method "${name}"!`, 'success');
+        await fetchAllData(true);
+      } catch(e) {
+        showToast('Error: ' + e.message, 'error');
+      } finally {
+        $('#btn-save-method').prop('disabled', false).text('+ Add Training Method to Student Portal');
+      }
+    }
+
+    function deleteTrainingMethod(method) {
+      const count = state.allStudies.filter(s => getStudyTrainingType(s).toLowerCase() === method.name.toLowerCase()).length;
+      if (count > 0) return showToast(`Move or delete the ${count} line(s) inside "${method.name}" first!`, 'error');
+      customConfirm('Delete Training Method', `Remove "${method.name}" from Trainings?`, async () => {
+        const { error } = await supabaseClient.from('training_methods').delete().eq('id', method.id);
+        if (error) return showToast(error.message, 'error');
+        if (state.activeTrainingType === method.name) state.activeTrainingType = 'Openings';
+        broadcastLiveUpdate();
+        showToast(`Removed "${method.name}"!`, 'success');
+        await fetchAllData(true);
+        renderMethodsManageList();
+      });
+    }
+
+    // =========================================================================
+    // BATCH .PGN / .TXT UPLOAD MODAL LOGIC
+    // =========================================================================
+    function openUploadModal(prefillOpening = '') {
+      populateTrainingTypeSelects();
+      $('#upload-training-type').val(state.activeTrainingType || 'Openings');
+      refreshChapterDatalist($('#upload-training-type').val());
+      if (prefillOpening) $('#upload-opening-name').val(prefillOpening);
+      else if (!$('#upload-opening-name').val()) $('#upload-opening-name').val('');
+      renderUploadQueue();
+      $('#upload-pgn-modal').removeClass('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeUploadModal() { $('#upload-pgn-modal').addClass('hidden'); }
+    function clearUploadQueue() { state.uploadQueue = []; $('#batch-pgn-file-input').val(''); renderUploadQueue(); }
+    function toggleAllUploadItems(checked) {
+      state.uploadQueue.forEach(item => { if (item.moveCount > 0 || item.hasFen) item.included = checked; });
+      renderUploadQueue();
+    }
+    function applyBatchSide(sideVal) { state.uploadQueue.forEach(item => { item.side = sideVal; }); renderUploadQueue(); }
+
+    async function handleBatchFilesSelected(fileList) {
+      const files = Array.from(fileList || []).filter(f => /\.(pgn|txt)$/i.test(f.name));
+      if (!files.length) return showToast('Please select .pgn or .txt files!', 'error');
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+      const newlyParsed = [];
+      for (const file of files) {
+        const text = await file.text();
+        const chunks = splitMultiGamePgn(text);
+        chunks.forEach((chunk, idx) => newlyParsed.push(buildParsedLineFromChunk(chunk, file.name, idx, chunks.length)));
+      }
+      if (!newlyParsed.length) return showToast('No PGN moves or FEN found in selected files.', 'error');
+
+      state.uploadQueue = state.uploadQueue.concat(newlyParsed);
+      state.uploadQueue.sort((a, b) => {
+        if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+        const nameCmp = a.filename.localeCompare(b.filename, undefined, { numeric: true, sensitivity: 'base' });
+        return nameCmp !== 0 ? nameCmp : a.subOrder - b.subOrder;
+      });
+
+      if (!$('#upload-opening-name').val().trim()) {
+        const firstEvent = state.uploadQueue.find(x => x.eventName)?.eventName;
+        if (firstEvent) $('#upload-opening-name').val(firstEvent);
+      }
+      renderUploadQueue();
+      showToast(`Parsed ${newlyParsed.length} item(s) from ${files.length} file(s)!`, 'success');
+    }
+
+    function renderUploadQueue() {
+      const container = $('#upload-queue-container').empty();
+      const total = state.uploadQueue.length;
+      const selectedValid = state.uploadQueue.filter(i => i.included && (i.moveCount > 0 || i.hasFen)).length;
+
+      if (!total) {
+        $('#upload-queue-summary').text('No files loaded yet.');
+        $('#btn-commit-upload').prop('disabled', true).text('📤 Upload Lines to Cloud');
+        container.html('<div class="p-8 text-center text-xs text-slate-500">Upload <code>.pgn</code> or <code>.txt</code> files above to preview parsed lines before saving to Supabase.</div>');
+        return;
+      }
+
+      $('#upload-queue-summary').text(`${selectedValid} of ${total} parsed item(s) ready to upload`);
+      $('#btn-commit-upload').prop('disabled', selectedValid === 0).text(`📤 Upload ${selectedValid} Line${selectedValid === 1 ? '' : 's'} to Cloud`);
+
+      state.uploadQueue.forEach((item, idx) => {
+        const isValid = item.moveCount > 0 || item.hasFen;
+        const statusBadge = isValid
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-[10px]">✓ ${item.moveCount} moves • ${item.commentCount} notes • ${item.variationCount} var</span>`
+          : `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono text-[10px]">✕ No valid moves</span>`;
+
+        const row = $(`
+          <div class="p-3 flex flex-col sm:flex-row sm:items-center gap-3 ${item.included ? 'bg-slate-950' : 'bg-slate-950/40 opacity-55'}">
+            <div class="flex items-center gap-2.5 shrink-0">
+              <input type="checkbox" ${item.included ? 'checked' : ''} ${!isValid ? 'disabled' : ''} class="w-4 h-4 accent-amber-400 cursor-pointer upload-item-check" />
+              <span class="text-xs font-mono font-bold text-amber-400 w-6">#${idx + 1}</span>
+            </div>
+            <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div class="sm:col-span-6">
+                <input type="text" value="${escapeHtml(item.line_title)}" placeholder="Line Title" class="upload-title-input w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none focus:border-amber-400" />
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                  <span class="text-[10px] font-mono text-slate-500 truncate max-w-[180px]">📄 ${escapeHtml(item.filename)}</span>
+                  ${statusBadge}
+                </div>
+              </div>
+              <div class="sm:col-span-4">
+                <input type="text" value="${escapeHtml(item.description)}" placeholder="Description / Plan" class="upload-desc-input w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-400" />
+                <div class="text-[10px] font-mono text-slate-500 mt-1">Result: ${escapeHtml(item.result)} ${item.tags.length ? '• Tags: ' + escapeHtml(item.tags.join(', ')) : ''}</div>
+              </div>
+              <div class="sm:col-span-2 flex items-start gap-1.5">
+                <select class="upload-side-select w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs font-bold text-white outline-none">
+                  <option value="White" ${item.side === 'White' ? 'selected' : ''}>White</option>
+                  <option value="Black" ${item.side === 'Black' ? 'selected' : ''}>Black</option>
+                </select>
+                <button class="upload-remove-btn text-slate-500 hover:text-rose-400 p-1.5" title="Remove">✕</button>
+              </div>
+            </div>
+          </div>
+        `);
+
+        row.find('.upload-item-check').on('change', function() { item.included = this.checked; renderUploadQueue(); });
+        row.find('.upload-title-input').on('input', function() { item.line_title = $(this).val(); });
+        row.find('.upload-desc-input').on('input', function() { item.description = $(this).val(); });
+        row.find('.upload-side-select').on('change', function() { item.side = $(this).val(); });
+        row.find('.upload-remove-btn').on('click', () => { state.uploadQueue.splice(idx, 1); renderUploadQueue(); });
+        container.append(row);
+      });
+    }
+
+    async function commitBatchUpload() {
+      const trainingType = $('#upload-training-type').val() || state.activeTrainingType || 'Openings';
+      const openingName = $('#upload-opening-name').val().trim() || 'General Topics';
+      const defaultLevel = $('#upload-default-level').val() || 'Intermediate';
+      const extraTags = $('#upload-extra-tags').val().split(',').map(t => t.trim()).filter(Boolean);
+
+      const itemsToInsert = state.uploadQueue.filter(item => item.included && (item.moveCount > 0 || item.hasFen) && item.line_title.trim());
+      if (!itemsToInsert.length) return showToast('No valid lines selected to upload!', 'error');
+
+      const existingCount = state.allStudies.filter(s =>
+        getStudyTrainingType(s).toLowerCase() === trainingType.toLowerCase() &&
+        (s.opening_name || '').trim() === openingName
+      ).length;
+
+      const rows = itemsToInsert.map((item, idx) => ({
+        training_type: trainingType,
+        opening_name: openingName,
+        line_title: item.line_title.trim(),
+        side: item.side || 'White',
+        level: defaultLevel,
+        result: item.result || '*',
+        pgn: item.pgn,
+        description: (item.description || '').trim(),
+        tags: Array.from(new Set([...(item.tags || []), ...extraTags])),
+        order_index: existingCount + idx + 1
+      }));
+
+      $('#btn-commit-upload').prop('disabled', true).text('Uploading to Cloud...');
+      try {
+        const { error } = await supabaseClient.from('opening_studies').insert(rows);
+        if (error) throw error;
+
+        state.uploadQueue = [];
+        $('#batch-pgn-file-input').val('');
+        state.activeTrainingType = trainingType;
+        closeUploadModal();
+        broadcastLiveUpdate();
+        showToast(`✓ Uploaded ${rows.length} line(s) to ${trainingType} → "${openingName}"!`, 'success');
+        await fetchAllData(true);
+      } catch(e) {
+        showToast('Upload failed: ' + e.message, 'error');
+      } finally {
+        $('#btn-commit-upload').prop('disabled', false);
+        renderUploadQueue();
+      }
+    }
+
+    // =========================================================================
+    // SINGLE FILE LOADER FOR CREATE / EDIT FORMS
+    // =========================================================================
+    function triggerSingleFileLoad(target) {
+      state.singleLoadTarget = target;
+      $('#single-pgn-file-input').val('').click();
+    }
+
+    async function handleSingleFileLoaded(file) {
+      if (!file) return;
+      const text = await file.text();
+      const chunks = splitMultiGamePgn(text);
+      if (!chunks.length) return showToast('File is empty!', 'error');
+
+      const parsedItem = buildParsedLineFromChunk(chunks[0], file.name, 0, chunks.length);
+      if (state.singleLoadTarget === 'create') {
+        if (parsedItem.eventName && !$('#new-opening-name').val().trim()) $('#new-opening-name').val(parsedItem.eventName);
+        $('#new-line-title').val(parsedItem.line_title);
+        $('#new-pgn').val(parsedItem.pgn);
+        $('#new-side').val(parsedItem.side);
+        if (parsedItem.description) $('#new-desc').val(parsedItem.description);
+        $('#new-result').val(parsedItem.result);
+        if (parsedItem.tags.length) $('#new-tags').val(parsedItem.tags.join(', '));
+      } else {
+        $('#edit-line-title').val(parsedItem.line_title);
+        $('#edit-pgn').val(parsedItem.pgn);
+        $('#edit-side').val(parsedItem.side);
+        if (parsedItem.description) $('#edit-desc').val(parsedItem.description);
+        $('#edit-result').val(parsedItem.result);
+        if (parsedItem.tags.length) {
+          const curTags = $('#edit-tags').val().split(',').map(t => t.trim()).filter(Boolean);
+          $('#edit-tags').val(Array.from(new Set([...curTags, ...parsedItem.tags])).join(', '));
+        }
+        previewEditedPgn();
+      }
+      showToast(`Loaded "${file.name}" (${parsedItem.moveCount} moves)!`, 'success');
+    }
+
+    // =========================================================================
+    // SUPABASE FETCH, TABS & CHAPTERS GRID (NO DUPLICATES ON REALTIME)
+    // =========================================================================
+    async function fetchAllData(silent = false) {
+      if (!supabaseClient) return;
+      try {
+        const studiesRes = await supabaseClient
+          .from('opening_studies')
+          .select('*')
+          .order('order_index', { ascending: true })
+          .order('created_at', { ascending: true });
+
+        if (studiesRes.error) {
+          showToast('Supabase error: ' + studiesRes.error.message, 'error');
+          return;
+        }
+        state.allStudies = studiesRes.data || [];
+        $('#total-lines-badge').text(`${state.allStudies.length} Total Lines`);
+
+        let methodsList = null;
+        try {
+          const methodsRes = await supabaseClient
+            .from('training_methods')
+            .select('*')
+            .order('order_index', { ascending: true })
+            .order('created_at', { ascending: true });
+          if (!methodsRes.error && methodsRes.data && methodsRes.data.length > 0) methodsList = methodsRes.data;
+        } catch(e) {}
+
+        const baseMethods = methodsList ? [...methodsList] : [...DEFAULT_TRAINING_METHODS];
+        const existingNames = new Set(baseMethods.map(m => m.name.toLowerCase()));
+        state.allStudies.forEach(row => {
+          const t = getStudyTrainingType(row);
+          if (t && !existingNames.has(t.toLowerCase())) {
+            existingNames.add(t.toLowerCase());
+            baseMethods.push({ name: t, icon: '📘', description: `Study annotated lessons and interactive drills for ${t}.`, accent_color: 'sky', order_index: baseMethods.length + 1 });
+          }
+        });
+
+        state.trainingMethods = baseMethods;
+        if (!state.trainingMethods.some(m => m.name.toLowerCase() === (state.activeTrainingType || '').toLowerCase())) {
+          state.activeTrainingType = state.trainingMethods[0]?.name || 'Openings';
+        }
+
+        populateTrainingTypeSelects();
+        renderTrainingMethodTabs();
+        rebuildOpeningsMap();
+        renderChaptersGrid();
+
+        if (state.activeOpeningName) {
+          const prevId = state.activeStudy?.id;
+          state.activeLines = state.openingsMap[state.activeOpeningName]?.lines || [];
+          if (state.activeLines.length === 0) {
+            exitOpeningArena();
+          } else {
+            const foundIdx = prevId ? state.activeLines.findIndex(l => l.id === prevId) : -1;
+            state.currentIndex = foundIdx >= 0 ? foundIdx : Math.min(state.currentIndex, state.activeLines.length - 1);
+            renderLinesReorderList();
+            if (!state.isRecordMode) {
+              loadLineByIndex(state.currentIndex);
+            }
+          }
+        }
+        if (!silent) showToast(`Synced ${state.allStudies.length} items across ${state.trainingMethods.length} modules!`, 'success');
+      } catch(e) {
+        console.warn(e);
+      }
+    }
+
+    function populateTrainingTypeSelects() {
+      $('.training-type-select').each(function() {
+        const sel = $(this);
+        const prev = sel.val();
+        sel.empty();
+        state.trainingMethods.forEach(m => {
+          sel.append($('<option>').val(m.name).text(`${m.icon || '📖'} ${m.name}`));
+        });
+        if (prev && state.trainingMethods.some(m => m.name === prev)) sel.val(prev);
+        else sel.val(state.activeTrainingType || 'Openings');
+      });
+    }
+
+    function refreshChapterDatalist(trainingTypeName) {
+      const dl = $('#openings-datalist').empty();
+      const target = (trainingTypeName || state.activeTrainingType || 'Openings').toLowerCase();
+      const seen = new Set();
+      state.allStudies
+        .filter(s => getStudyTrainingType(s).toLowerCase() === target)
+        .forEach(item => {
+          const name = (item.opening_name || 'General Topics').trim();
+          if (!seen.has(name)) { seen.add(name); dl.append($('<option>').val(name)); }
+        });
+    }
+
+    function renderTrainingMethodTabs() {
+      const container = $('#training-method-tabs').empty();
+      state.trainingMethods.forEach(m => {
+        const count = state.allStudies.filter(s => getStudyTrainingType(s).toLowerCase() === m.name.toLowerCase()).length;
+        const isActive = m.name.toLowerCase() === (state.activeTrainingType || '').toLowerCase();
+        const btn = $(`
+          <button class="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition ${isActive ? 'bg-amber-400 text-blue-950 shadow-md' : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800'}">
+            <span>${escapeHtml(m.icon || '📖')}</span>
+            <span>${escapeHtml(m.name)}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono ${isActive ? 'bg-blue-950/20 text-blue-950' : 'bg-slate-900 text-slate-400'}">${count}</span>
+          </button>
+        `);
+        btn.on('click', () => selectTrainingType(m.name));
+        container.append(btn);
+      });
+    }
+
+    function selectTrainingType(typeName) {
+      if (state.isRecordMode) cancelAnswerRecordMode();
+      state.activeTrainingType = typeName;
+      state.activeOpeningName = null;
+      $('#opening-arena-screen').addClass('hidden');
+      $('#chapters-grid-screen').removeClass('hidden');
+      renderTrainingMethodTabs();
+      rebuildOpeningsMap();
+      renderChaptersGrid();
+    }
+
+    function rebuildOpeningsMap() {
+      const map = {};
+      const activeLower = (state.activeTrainingType || 'Openings').toLowerCase();
+      const filtered = state.allStudies.filter(s => getStudyTrainingType(s).toLowerCase() === activeLower);
+      filtered.forEach(item => {
+        const name = (item.opening_name || 'General Topics').trim();
+        if (!map[name]) map[name] = { name, level: item.level || 'Intermediate', description: item.description || '', lines: [] };
+        map[name].lines.push(item);
+      });
+      state.openingsMap = map;
+      state.openingNames = Object.keys(map);
+      refreshChapterDatalist(state.activeTrainingType);
+    }
+
+    function renderChaptersGrid() {
+      const container = $('#chapters-cards-container').empty();
+      const names = state.openingNames;
+      const activeMeta = state.trainingMethods.find(m => m.name.toLowerCase() === (state.activeTrainingType || '').toLowerCase());
+      const icon = activeMeta?.icon || '📖';
+
+      $('#chapters-main-title').html(`<span>${escapeHtml(icon)}</span> ${escapeHtml(state.activeTrainingType)} (${names.length} Chapters)`);
+      $('#active-training-inline').text(state.activeTrainingType);
+      $('#btn-seed-catalan').toggleClass('hidden', (state.activeTrainingType || '').toLowerCase() !== 'openings');
+
+      if (!names.length) {
+        container.append(`
+          <div class="col-span-full py-16 text-center text-slate-400 text-xs bg-slate-900 rounded-3xl border border-slate-800 space-y-3">
+            <div class="text-3xl">${escapeHtml(icon)}</div>
+            <p class="text-sm font-bold text-white">No chapters in "${escapeHtml(state.activeTrainingType)}" yet.</p>
+            <p class="text-xs text-slate-400">Upload <code>.pgn</code> / <code>.txt</code> files or create a line/position manually to populate this training module.</p>
+            <div class="flex items-center justify-center gap-3 pt-1 flex-wrap">
+              <button onclick="openUploadModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">📤 Upload .PGN / .TXT Files</button>
+              <button onclick="openCreateModal()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-blue-950 font-black transition">+ Create First Line</button>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      names.forEach((opName, idx) => {
+        const op = state.openingsMap[opName];
+        const card = $(`
+          <div class="p-4 sm:p-5 rounded-3xl border border-amber-500/40 bg-slate-900 transition flex flex-col justify-between shadow-xl hover:border-amber-400 select-none">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold font-mono text-amber-400">Chapter #${idx + 1}</span>
+                <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md font-mono font-bold">${op.lines.length} Lines</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-extrabold text-white mb-1.5">${escapeHtml(op.name)}</h3>
+              <p class="text-xs text-slate-400">${escapeHtml(op.level)} • ${escapeHtml(state.activeTrainingType)}</p>
+              ${op.description ? `<p class="text-[11px] text-amber-300/80 italic mt-1 truncate">💡 ${escapeHtml(op.description)}</p>` : ''}
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+              <button class="btn-manage-opening flex-1 text-xs font-bold text-amber-400 hover:text-amber-300 bg-slate-950 hover:bg-slate-800 border border-slate-800 py-2 rounded-xl transition">Manage Lines ➔</button>
+              <button class="btn-delete-opening text-slate-500 hover:text-rose-400 bg-slate-950 hover:bg-rose-950/40 p-2 rounded-xl border border-slate-800 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `);
+        card.find('.btn-manage-opening').on('click', () => openOpeningArena(opName));
+        card.find('.btn-delete-opening').on('click', () => deleteOpeningByName(opName));
+        container.append(card);
+      });
+      lucide.createIcons();
+    }
+
+    function openOpeningArena(opName) {
+      state.activeOpeningName = opName;
+      state.activeLines = state.openingsMap[opName]?.lines || [];
+      $('#chapters-grid-screen').addClass('hidden');
+      $('#opening-arena-screen').removeClass('hidden');
+      $('#arena-opening-heading').text(opName);
+      $('#arena-training-badge').text(state.activeTrainingType);
+      $('#arena-back-label').text(`Back to ${state.activeTrainingType}`);
+      initBoard();
+      renderLinesReorderList();
+      if (state.activeLines.length) loadLineByIndex(0);
+      lucide.createIcons();
+    }
+
+    function exitOpeningArena() {
+      if (state.isRecordMode) cancelAnswerRecordMode();
+      state.activeOpeningName = null;
+      $('#opening-arena-screen').addClass('hidden');
+      $('#chapters-grid-screen').removeClass('hidden');
+      renderChaptersGrid();
+    }
+
+    function renderLinesReorderList() {
+      const el = $('#lines-reorder-list').empty();
+      const count = state.activeLines.length;
+      $('#lines-badge-count').text(`${count}`);
+      $('#arena-line-counter').text(`Line #${state.currentIndex + 1} / ${count}`);
+
+      state.activeLines.forEach((line, idx) => {
+        const isActive = idx === state.currentIndex;
+        el.append(`
+          <div id="line-item-${idx}" draggable="true"
+               ondragstart="handleDragStart(event, ${idx})" ondragover="handleDragOver(event, ${idx})"
+               ondragleave="handleDragLeave(event, ${idx})" ondrop="handleDrop(event, ${idx})" ondragend="handleDragEnd()"
+               onclick="loadLineByIndex(${idx})"
+               class="line-reorder-row p-2.5 rounded-2xl border transition flex items-center justify-between cursor-pointer select-none ${isActive ? 'bg-amber-400/10 border-amber-400 shadow-md' : 'bg-slate-950 border-slate-800 hover:border-slate-700'}">
+            <div class="flex items-center gap-2 truncate mr-2">
+              <span class="text-slate-500"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>
+              <span class="text-xs font-mono font-bold ${isActive ? 'text-amber-300' : 'text-slate-400'}">#${idx + 1}</span>
+              <div class="truncate">
+                <p class="text-xs font-bold truncate ${isActive ? 'text-white' : 'text-slate-300'}">${escapeHtml(line.line_title)}</p>
+                <span class="text-[10px] font-mono text-slate-400">${escapeHtml(line.side)} • ${escapeHtml(line.level)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveLine(${idx}, -1, event)" ${idx === 0 ? 'disabled class="opacity-20"' : 'class="hover:text-amber-400 text-slate-400"'} p-1>▲</button>
+              <button onclick="moveLine(${idx}, 1, event)" ${idx === count - 1 ? 'disabled class="opacity-20"' : 'class="hover:text-amber-400 text-slate-400"'} p-1>▼</button>
+              <button onclick="deleteLineById('${line.id}', event)" class="hover:text-rose-400 text-slate-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `);
+      });
+      lucide.createIcons();
+    }
+
+    function handleDragStart(e, idx) { state.draggedIdx = idx; $(e.currentTarget).addClass('dragging-card'); }
+    function handleDragOver(e, idx) { e.preventDefault(); $(`#line-item-${idx}`).addClass('drag-target-over'); }
+    function handleDragLeave(e, idx) { $(`#line-item-${idx}`).removeClass('drag-target-over'); }
+    function handleDrop(e, targetIdx) {
+      e.preventDefault();
+      $('.line-reorder-row').removeClass('drag-target-over dragging-card');
+      if (state.draggedIdx !== null && state.draggedIdx !== targetIdx) reorderLines(state.draggedIdx, targetIdx);
+      state.draggedIdx = null;
+    }
+    function handleDragEnd() { $('.line-reorder-row').removeClass('drag-target-over dragging-card'); state.draggedIdx = null; }
+    function moveLine(idx, delta, e) {
+      if (e) e.stopPropagation();
+      const t = idx + delta;
+      if (t >= 0 && t < state.activeLines.length) reorderLines(idx, t);
+    }
+
+    async function reorderLines(fromIdx, toIdx) {
+      const list = state.activeLines;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      renderLinesReorderList();
+      loadLineByIndex(toIdx);
+      $('#sync-status').text('Syncing...');
+      try {
+        state.suppressRealtimeUntil = Date.now() + 2500;
+        await Promise.all(list.map((item, i) => supabaseClient.from('opening_studies').update({ order_index: i + 1 }).eq('id', item.id)));
+        broadcastLiveUpdate();
+        $('#sync-status').text('Synced ✓');
+        showToast('Order saved!', 'success');
+      } catch(e) { showToast(e.message, 'error'); }
+    }
+
+    // =========================================================================
+    // BOARD INITIALIZATION, TAP/DRAG & PROMOTION
+    // =========================================================================
+    function initBoard() {
+      if (state.board) return;
+      state.board = Chessboard('opening-board', {
+        position: START_FEN,
+        orientation: 'white',
+        draggable: true,
+        showNotation: false,
+        pieceTheme: PIECE_THEME,
+        onDragStart: (source, piece) => {
+          if (state.selectedEditorPiece) return false;
+          if (state.isRecordMode) {
+            const curTurn = state.recordGame.turn();
+            if ((curTurn === 'w' && piece.startsWith('b')) || (curTurn === 'b' && piece.startsWith('w'))) return false;
+            return !state.recordGame.game_over();
+          }
+          if (!state.currentNode) return false;
+          try {
+            const chess = new Chess(state.currentNode.fen);
+            if (chess.game_over()) return false;
+            if ((chess.turn() === 'w' && piece.startsWith('b')) || (chess.turn() === 'b' && piece.startsWith('w'))) return false;
+          } catch(e) { return false; }
+        },
+        onDrop: (source, target) => {
+          state.lastTapHandledTime = Date.now();
+          if (source === target || target === 'offboard') {
+            handleSquareTap(source);
+            return 'snapback';
+          }
+          const fenNow = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : START_FEN);
+          let game;
+          try { game = new Chess(fenNow); } catch(e) { return 'snapback'; }
+          const moves = game.moves({ square: source, verbose: true });
+          const targetMove = moves.find(m => m.to === target);
+          if (targetMove && (targetMove.flags.includes('p') || targetMove.flags.includes('cp'))) {
+            state.pendingPromotion = { source, target };
+            $('#promotion-modal').removeClass('hidden').css('display', 'flex');
+            return 'snapback';
+          }
+          clearSelection();
+          return handleBoardMove(source, target, 'q');
+        },
+        onSnapEnd: () => {
+          const fenNow = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : state.editorBoardFen);
+          if (state.board) state.board.position(fenNow, false);
+          updateFenFeeder(fenNow);
+          triggerEngineAnalysis();
+          reapplyHighlights();
+        },
+        onSnapbackEnd: () => reapplyHighlights()
+      });
+      setTimeout(() => { if (state.board) state.board.resize(); }, 100);
+    }
+
+    function clearSelection() {
+      state.selectedSquare = null;
+      $('#opening-board .square-55d63').removeClass('highlight-selected highlight-hint highlight-piece-hint');
+    }
+
+    function selectSquare(sq) {
+      clearSelection();
+      state.selectedSquare = sq;
+      $(`#opening-board .square-${sq}`).addClass('highlight-selected');
+      const fenNow = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : START_FEN);
+      try {
+        const game = new Chess(fenNow);
+        game.moves({ square: sq, verbose: true }).forEach(m => {
+          $(`#opening-board .square-${m.to}`).addClass('highlight-hint');
+        });
+      } catch(e) {}
+    }
+
+    function reapplyHighlights() {
+      if (!state.selectedSquare) return;
+      selectSquare(state.selectedSquare);
+    }
+
+    function handleSquareTap(sq) {
+      if (state.selectedEditorPiece) {
+        handleEditorSquareClick(sq);
+        return;
+      }
+
+      const fenNow = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : START_FEN);
+      let game;
+      try { game = new Chess(fenNow); } catch(e) { return; }
+      if (game.game_over()) return;
+
+      const piece = game.get(sq);
+      if (!state.selectedSquare) {
+        if (piece && piece.color === game.turn()) selectSquare(sq);
+        return;
+      }
+      if (state.selectedSquare === sq) { clearSelection(); return; }
+      if (piece && piece.color === game.turn()) { selectSquare(sq); return; }
+
+      const moves = game.moves({ square: state.selectedSquare, verbose: true });
+      const targetMove = moves.find(m => m.to === sq);
+      if (targetMove) {
+        const src = state.selectedSquare;
+        clearSelection();
+        if (targetMove.flags.includes('p') || targetMove.flags.includes('cp')) {
+          state.pendingPromotion = { source: src, target: sq };
+          $('#promotion-modal').removeClass('hidden').css('display', 'flex');
+        } else {
+          handleBoardMove(src, sq, 'q');
+          const nextFen = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : state.editorBoardFen);
+          if (state.board) state.board.position(nextFen, false);
+        }
+      } else {
+        clearSelection();
+      }
+    }
+
+    function handleBoardMove(source, target, promoPiece = 'q') {
+      if (state.isRecordMode) {
+        return handleRecordedMove(source, target, promoPiece);
+      }
+
+      if (!state.currentNode) return 'snapback';
+      let chess;
+      try { chess = new Chess(state.currentNode.fen); } catch(e) { return 'snapback'; }
+
+      const move = chess.move({ from: source, to: target, promotion: promoPiece });
+      if (!move) return 'snapback';
+
+      // Test Solve / Explore Mode: check if move exists in currentNode.children
+      const children = state.currentNode.children || [];
+      const matched = children.find(c => c.san === move.san);
+      if (matched) {
+        goToNode(matched);
+        if (matched.children.length === 0) {
+          $('#status-box').html(`🎉 <b class="text-emerald-400">Line Complete!</b> Played <b class="font-mono">${escapeHtml(matched.san)}</b>.`);
+        } else {
+          $('#status-box').html(`✅ <b class="text-emerald-400 font-mono">${escapeHtml(matched.san)}</b> matches tree! Next move ready.`);
+        }
+        return null;
+      }
+
+      // If move isn't in tree yet, explain clearly & snapback (use Edit Main / + Add Var to record!)
+      if (children.length > 0) {
+        const expected = children[0].san;
+        showGenericPopup('✕', 'Not in saved line', `Expected: ${expected} (Use Edit Main or + Add Var to record new moves)`, 'bg-rose-500 text-slate-950');
+        setTimeout(() => dismissGenericPopup(), 1300);
+        $('#status-box').html(`❌ <b class="text-rose-400 font-mono">${escapeHtml(move.san)}</b> is not saved here. Expected <b class="text-amber-300 font-mono">${escapeHtml(expected)}</b>, or click <b>+ Add Var</b> to add it!`);
+        return 'snapback';
+      } else {
+        $('#status-box').html(`ℹ️ End of line reached. Click <b>Edit Main</b> or <b>+ Add Var</b> to record more moves.`);
+        return 'snapback';
+      }
+    }
+
+    // =========================================================================
+    // LOAD LINE & VARIATIONS LIST (MATCHES PUZZLES V2.2)
+    // =========================================================================
+    function loadLineByIndex(idx) {
+      if (!state.activeLines.length) return;
+      if (state.isRecordMode) cancelAnswerRecordMode();
+      if (idx < 0) idx = state.activeLines.length - 1;
+      if (idx >= state.activeLines.length) idx = 0;
+
+      state.currentIndex = idx;
+      const line = state.activeLines[idx];
+      state.activeStudy = line;
+
+      clearSelection();
+      dismissGenericPopup();
+
+      $('#arena-line-counter').text(`Line #${idx + 1} / ${state.activeLines.length}`);
+      $('#active-sum-title').text(`Line #${idx + 1}`);
+      populateTrainingTypeSelects();
+      $('#edit-training-type').val(getStudyTrainingType(line));
+      $('#edit-opening-name').val(line.opening_name);
+      $('#edit-line-title').val(line.line_title);
+      $('#edit-side').val(line.side || 'White');
+      $('#edit-level').val(line.level || 'Intermediate');
+      $('#edit-result').val(line.result || '*');
+      $('#edit-pgn').val(line.pgn || '');
+      $('#edit-desc').val(line.description || '');
+      $('#edit-tags').val((line.tags || []).join(', '));
+
+      const parsed = parsePgnToTree(line.pgn || '');
+      state.treeRoot = parsed.root;
+      state.nodeMap = parsed.nodeMap;
+
+      const hasCustomFen = !!parsed.headers.FEN;
+      const rootTurn = new Chess(parsed.root.fen).turn();
+      const effectiveOrient = (hasCustomFen && rootTurn === 'b') || (line.side || 'White').toLowerCase() === 'black' ? 'black' : 'white';
+
+      state.orientation = effectiveOrient;
+      if (state.board) state.board.orientation(state.orientation);
+      updateCoordinates(state.orientation);
+
+      renderTreePreview();
+      renderVariationsList();
+      goToNode(state.treeRoot);
+      renderLinesReorderList();
+    }
+
+    function prevLine() { loadLineByIndex(state.currentIndex - 1); }
+    function nextLine() { loadLineByIndex(state.currentIndex + 1); }
+
+    function extractAllBranches(root) {
+      const branches = [];
+      function walk(node, pathNodes, isMain) {
+        if (!node.children || node.children.length === 0) {
+          if (pathNodes.length > 0) {
+            branches.push({
+              isMain,
+              headNode: pathNodes[0],
+              parentNode: pathNodes[0].parent,
+              nodes: pathNodes
+            });
+          }
+          return;
+        }
+        // Main continuation
+        walk(node.children[0], [...pathNodes, node.children[0]], isMain);
+        // Sibling variations starting from node
+        for (let i = 1; i < node.children.length; i++) {
+          walk(node.children[i], [node.children[i]], false);
+        }
+      }
+      if (root) walk(root, [], true);
+      return branches;
+    }
+
+    function renderVariationsList() {
+      const container = $('#all-variations-container').empty();
+      if (!state.treeRoot) return;
+
+      const branches = extractAllBranches(state.treeRoot);
+      $('#total-variations-count').text(`${branches.length} line${branches.length === 1 ? '' : 's'}`);
+
+      if (branches.length === 0) {
+        container.html('<div class="p-3 rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-500 italic text-center">No moves recorded for this position yet. Click <b>Edit Main</b> to record!</div>');
+        return;
+      }
+
+      branches.forEach((b, bIdx) => {
+        const tokensHtml = b.nodes.map(n => {
+          const prefix = n.color === 'w' ? `${n.moveNumber}.` : `${n.moveNumber}...`;
+          return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px]"><span class="text-slate-500 text-[10px]">${prefix}</span><span class="font-bold">${escapeHtml(n.san)}</span></span>`;
+        }).join('');
+
+        const badge = b.isMain
+          ? `<span class="text-[10px] font-black font-mono px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">★ Main Answer</span>`
+          : `<span class="text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Variation #${bIdx + 1} (from ${b.parentNode.ply === 0 ? 'Start' : `move ${b.parentNode.moveNumber}${b.parentNode.color === 'b' ? '...' : '.'}${escapeHtml(b.parentNode.san)}`})</span>`;
+
+        const card = $(`
+          <div class="p-2.5 rounded-xl border ${b.isMain ? 'border-slate-800' : 'border-indigo-900/60'} bg-slate-950 flex flex-col space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              ${badge}
+              <div class="flex items-center gap-2 shrink-0">
+                <button class="btn-jump-var text-[11px] font-bold text-slate-400 hover:text-white transition" title="Jump to this variation">Jump</button>
+                <button class="btn-edit-var text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1 transition"><i data-lucide="edit-3" class="w-3 h-3"></i> Edit</button>
+                ${!b.isMain ? `<button class="btn-del-var text-slate-500 hover:text-rose-400 transition" title="Delete variation"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1 font-mono text-xs ${b.isMain ? 'text-slate-200' : 'text-indigo-200'}">
+              ${tokensHtml}
+            </div>
+          </div>
+        `);
+
+        card.find('.btn-jump-var').on('click', () => goToNode(b.headNode));
+        card.find('.btn-edit-var').on('click', () => {
+          if (b.isMain) enterAnswerRecordMode('main');
+          else enterAnswerRecordMode('edit_var', b.parentNode, b.headNode.id);
+        });
+        card.find('.btn-del-var').on('click', () => deleteVariationBranch(b.parentNode, b.headNode.id));
+        container.append(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    async function deleteVariationBranch(parentNode, headNodeId) {
+      if (!parentNode || !state.activeStudy) return;
+      customConfirm('Delete Variation', 'Remove this variation branch and update Supabase?', async () => {
+        const idx = parentNode.children.findIndex(c => c.id === headNodeId);
+        if (idx > 0) {
+          parentNode.children.splice(idx, 1);
+          await persistCurrentTreeToSupabase('Variation removed!');
+        }
+      });
+    }
+
+    // =========================================================================
+    // RECORDING MODE (EDIT MAIN / + ADD VAR / EDIT VAR — NO DUPLICATES!)
+    // =========================================================================
+    function enterAnswerRecordMode(modeType = 'main', baseNodeOverride = null, editHeadId = null) {
+      if (!state.activeStudy || !state.treeRoot) return;
+      selectEditorPiece(null); // Switch back to Hand tool automatically
+
+      state.isRecordMode = true;
+      state.recordModeType = modeType;
+      state.recordEditHeadId = editHeadId;
+
+      if (modeType === 'main') {
+        state.recordBaseNode = state.treeRoot;
+      } else if (modeType === 'edit_var' && baseNodeOverride) {
+        state.recordBaseNode = baseNodeOverride;
+      } else {
+        // 'new_var': record from the currently viewed board position (start or mid-line!)
+        state.recordBaseNode = state.currentNode || state.treeRoot;
+      }
+
+      try {
+        state.recordGame = new Chess(state.recordBaseNode.fen);
+      } catch(e) {
+        state.isRecordMode = false;
+        return showToast('Current board FEN is invalid (ensure both kings are placed)!', 'error');
+      }
+      state.recordedMoves = [];
+
+      if (state.board) {
+        state.board.position(state.recordBaseNode.fen, false);
+      }
+      clearSelection();
+
+      const label = modeType === 'main'
+        ? 'MAIN ANSWER'
+        : (modeType === 'edit_var' ? 'VARIATION' : `NEW VAR FROM ${state.recordBaseNode.ply === 0 ? 'START' : state.recordBaseNode.san}`);
+
+      $('#mode-pill').removeClass('bg-emerald-500/20 text-emerald-400 border-emerald-500/30').addClass('bg-amber-500/20 text-amber-400 border-amber-500/40');
+      $('#mode-pill span.w-2').removeClass('bg-emerald-400').addClass('bg-amber-400');
+      $('#mode-text').text(`RECORDING ${label}`);
+
+      $('#board-container-el').addClass('recording-active-border');
+      $('#normal-actions-panel').addClass('hidden');
+      $('#record-actions-panel').removeClass('hidden');
+      $('#save-record-btn-text').text(modeType === 'main' ? 'Save Main Answer to Cloud' : 'Save Variation to Cloud');
+      $('#status-box').html(`<b>Recording ${escapeHtml(label)}!</b> Play moves on the board, then click Save.`);
+
+      updateTurnDisplay(state.recordGame.turn());
+      updateFenFeeder(state.recordGame.fen());
+      triggerEngineAnalysis();
+      showToast(`Recording mode active: ${label}`, 'amber');
+    }
+
+    function cancelAnswerRecordMode() {
+      state.isRecordMode = false;
+      state.recordedMoves = [];
+      state.recordBaseNode = null;
+      state.recordEditHeadId = null;
+
+      $('#mode-pill').removeClass('bg-amber-500/20 text-amber-400 border-amber-500/40').addClass('bg-emerald-500/20 text-emerald-400 border-emerald-500/30');
+      $('#mode-pill span.w-2').removeClass('bg-amber-400').addClass('bg-emerald-400');
+      $('#mode-text').text('Study & Test Mode');
+
+      $('#board-container-el').removeClass('recording-active-border');
+      $('#record-actions-panel').addClass('hidden');
+      $('#normal-actions-panel').removeClass('hidden');
+
+      loadLineByIndex(state.currentIndex);
+    }
+
+    function handleRecordedMove(source, target, promoPiece = 'q') {
+      const move = state.recordGame.move({ from: source, to: target, promotion: promoPiece });
+      if (!move) return 'snapback';
+
+      state.recordedMoves.push(move.san);
+      updateTurnDisplay(state.recordGame.turn());
+      updateFenFeeder(state.recordGame.fen());
+      triggerEngineAnalysis();
+
+      $('#status-box').html(`Recorded: <b class="text-amber-400 font-mono">${escapeHtml(state.recordedMoves.join(' '))}</b> (${state.recordedMoves.length} moves). Click <b>Save</b> when done.`);
+      return null;
+    }
+
+    function undoLastRecordedMove() {
+      if (!state.isRecordMode || !state.recordedMoves.length) return;
+      state.recordGame.undo();
+      state.recordedMoves.pop();
+      if (state.board) state.board.position(state.recordGame.fen(), false);
+      updateTurnDisplay(state.recordGame.turn());
+      updateFenFeeder(state.recordGame.fen());
+      triggerEngineAnalysis();
+      clearSelection();
+      $('#status-box').html(state.recordedMoves.length
+        ? `Recorded: <b class="text-amber-400 font-mono">${escapeHtml(state.recordedMoves.join(' '))}</b>`
+        : 'All recorded moves undone. Play moves on the board.');
+    }
+
+    function buildChainFromMoves(baseNode, movesSan) {
+      const temp = new Chess(baseNode.fen);
+      let prev = baseNode;
+      let firstCreated = null;
+      let counter = Object.keys(state.nodeMap).length + 1;
+
+      for (const san of movesSan) {
+        const turnBefore = temp.turn();
+        const fullMoveNum = parseInt(temp.fen().split(' ')[5] || '1', 10);
+        const moveObj = temp.move(san, { sloppy: true });
+        if (!moveObj) break;
+
+        counter++;
+        const node = {
+          id: `node_${counter}`,
+          parent: prev,
+          fen: temp.fen(),
+          san: moveObj.san,
+          from: moveObj.from,
+          to: moveObj.to,
+          color: turnBefore,
+          moveNumber: fullMoveNum,
+          ply: prev.ply + 1,
+          nag: '',
+          comment: '',
+          children: []
+        };
+        state.nodeMap[node.id] = node;
+        if (!firstCreated) firstCreated = node;
+        if (prev !== baseNode) prev.children.push(node);
+        prev = node;
+      }
+      return firstCreated;
+    }
+
+    async function saveRecordedAnswerToSupabase() {
+      if (!state.recordedMoves.length) return showToast('Play at least 1 move on the board to save.', 'error');
+      if (!state.activeStudy || !state.treeRoot) return;
+
+      const base = state.recordBaseNode || state.treeRoot;
+      const headNode = buildChainFromMoves(base, state.recordedMoves);
+      if (!headNode) return showToast('Could not build move chain.', 'error');
+
+      if (state.recordModeType === 'main') {
+        const existingRootVars = state.treeRoot.children.slice(1);
+        state.treeRoot.children = [headNode, ...existingRootVars];
+      } else if (state.recordModeType === 'edit_var' && state.recordEditHeadId) {
+        const idx = base.children.findIndex(c => c.id === state.recordEditHeadId);
+        if (idx >= 0) base.children[idx] = headNode;
+        else base.children.push(headNode);
+      } else {
+        // 'new_var'
+        const dupIdx = base.children.findIndex(c => c.san === headNode.san);
+        if (dupIdx > 0) base.children[dupIdx] = headNode;
+        else if (dupIdx === -1) base.children.push(headNode);
+        else {
+          // Matches mainline first move -> walk forward or append
+          base.children[0] = headNode;
+        }
+      }
+
+      state.isRecordMode = false;
+      $('#mode-pill').removeClass('bg-amber-500/20 text-amber-400 border-amber-500/40').addClass('bg-emerald-500/20 text-emerald-400 border-emerald-500/30');
+      $('#mode-pill span.w-2').removeClass('bg-amber-400').addClass('bg-emerald-400');
+      $('#mode-text').text('Study & Test Mode');
+      $('#board-container-el').removeClass('recording-active-border');
+      $('#record-actions-panel').addClass('hidden');
+      $('#normal-actions-panel').removeClass('hidden');
+
+      await persistCurrentTreeToSupabase('✓ Answer updated in Supabase (no duplicate created)!');
+    }
+
+    // Strict UPDATE-ONLY helper: updates state.activeStudy.id in Supabase, never inserts a duplicate!
+    async function persistCurrentTreeToSupabase(toastMsg = '✓ Updated in Supabase!') {
+      if (!state.activeStudy || !state.treeRoot) return;
+      const newPgn = serializeTreeToPgn(state.treeRoot);
+
+      $('#sync-status').text('Syncing...');
+      state.suppressRealtimeUntil = Date.now() + 2500;
+
+      try {
+        const { error } = await supabaseClient
+          .from('opening_studies')
+          .update({ pgn: newPgn })
+          .eq('id', state.activeStudy.id);
+
+        if (error) throw error;
+
+        state.activeStudy.pgn = newPgn;
+        $('#edit-pgn').val(newPgn);
+        const parsed = parsePgnToTree(newPgn);
+        state.treeRoot = parsed.root;
+        state.nodeMap = parsed.nodeMap;
+
+        renderTreePreview();
+        renderVariationsList();
+        renderLinesReorderList();
+        goToNode(state.treeRoot);
+
+        broadcastLiveUpdate();
+        $('#sync-status').text('Synced ✓');
+        showToast(toastMsg, 'success');
+      } catch(e) {
+        $('#sync-status').text('Sync Error ✕');
+        showToast('Save error: ' + e.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // BOARD EDITOR PALETTE + SWITCH TURN + FEN FEEDER (SAME AS PUZZLES PORTAL)
+    // =========================================================================
+    function toggleEditorPalette() {
+      state.isEditorActive = !state.isEditorActive;
+      if (state.isEditorActive) {
+        $('#black-palette-container, #white-palette-container').removeClass('hidden');
+        $('#editor-toggle-btn').removeClass('text-slate-400').addClass('text-sky-400');
+        showToast('Board Editor active: select a piece or trash and click squares.', 'info');
+      } else {
+        $('#black-palette-container, #white-palette-container').addClass('hidden');
+        $('#editor-toggle-btn').removeClass('text-sky-400').addClass('text-slate-400');
+        selectEditorPiece(null);
+      }
+    }
+
+    function selectEditorPiece(pieceCode) {
+      state.selectedEditorPiece = pieceCode;
+      $('.palette-btn').removeClass('active-piece');
+      if (pieceCode === null) {
+        $('.palette-btn[data-tool="hand"]').addClass('active-piece');
+      } else if (pieceCode === 'trash') {
+        $('.palette-btn[data-tool="trash"]').addClass('active-piece');
+      } else {
+        $(`.palette-btn[data-piece-code="${pieceCode}"]`).addClass('active-piece');
+      }
+    }
+
+    function handleEditorSquareClick(sq) {
+      if (!state.selectedEditorPiece) return false;
+      const baseFen = $('#fen-feeder-input').val().trim() || state.editorBoardFen || START_FEN;
+      const parts = baseFen.split(' ');
+      while (parts.length < 6) parts.push(['w', '-', '-', '0', '1'][parts.length - 1] || '-');
+
+      const rows = (parts[0] || '8/8/8/8/8/8/8/8').split('/');
+      if (rows.length !== 8) return false;
+
+      const fileIdx = sq.charCodeAt(0) - 97;
+      const rankIdx = 8 - parseInt(sq[1], 10);
+
+      let expanded = '';
+      for (let ch of rows[rankIdx]) {
+        if (!isNaN(ch)) expanded += '1'.repeat(parseInt(ch, 10));
+        else expanded += ch;
+      }
+
+      const arr = expanded.padEnd(8, '1').slice(0, 8).split('');
+      arr[fileIdx] = state.selectedEditorPiece === 'trash' ? '1' : state.selectedEditorPiece;
+
+      let compressed = '';
+      let emptyCount = 0;
+      for (let ch of arr) {
+        if (ch === '1') emptyCount++;
+        else {
+          if (emptyCount > 0) { compressed += emptyCount; emptyCount = 0; }
+          compressed += ch;
+        }
+      }
+      if (emptyCount > 0) compressed += emptyCount;
+      rows[rankIdx] = compressed;
+      parts[0] = rows.join('/');
+
+      const newFen = parts.join(' ');
+      state.editorBoardFen = newFen;
+      if (state.board) state.board.position(parts[0], false);
+      updateFenFeeder(newFen);
+      try {
+        new Chess(newFen);
+        triggerEngineAnalysis(newFen);
+      } catch(e) {}
+      return true;
+    }
+
+    function editorClearBoard() {
+      const turn = ($('#fen-feeder-input').val().split(' ')[1] === 'b') ? 'b' : 'w';
+      const emptyFen = `8/8/8/8/8/8/8/8 ${turn} - - 0 1`;
+      state.editorBoardFen = emptyFen;
+      if (state.board) state.board.position('8/8/8/8/8/8/8/8', false);
+      updateFenFeeder(emptyFen);
+      showToast('Board cleared. Select pieces from the palette to build a position!', 'info');
+    }
+
+    function editorSetStartPos() {
+      state.editorBoardFen = START_FEN;
+      if (state.board) state.board.position(START_FEN, false);
+      updateFenFeeder(START_FEN);
+      updateTurnDisplay('w');
+      triggerEngineAnalysis(START_FEN);
+    }
+
+    function updateTurnDisplay(turn) {
+      $('#turn-indicator').text(turn === 'w' ? 'White to Move' : 'Black to Move');
+      $('#turn-dot').css('background-color', turn === 'w' ? '#ffffff' : '#1e293b');
+    }
+
+    async function toggleSideToMove() {
+      const baseFen = ($('#fen-feeder-input').val().trim() || (state.treeRoot ? state.treeRoot.fen : START_FEN));
+      const parts = baseFen.split(' ');
+      if (parts.length < 2) return;
+      parts[1] = parts[1] === 'w' ? 'b' : 'w';
+      const newFen = parts.join(' ');
+
+      try {
+        new Chess(newFen);
+      } catch(e) {
+        return showToast('Place both Kings on the board first before switching turn!', 'error');
+      }
+
+      updateTurnDisplay(parts[1]);
+      updateFenFeeder(newFen);
+      state.editorBoardFen = newFen;
+
+      if (state.activeStudy && state.treeRoot && (!state.currentNode || state.currentNode.ply === 0)) {
+        state.treeRoot.fen = newFen;
+        // Re-validate existing moves against new turn; drop if incompatible
+        const testPgn = serializeTreeToPgn(state.treeRoot);
+        const reparsed = parsePgnToTree(testPgn);
+        state.treeRoot = reparsed.root;
+        state.nodeMap = reparsed.nodeMap;
+
+        const newSide = parts[1] === 'b' ? 'Black' : 'White';
+        state.activeStudy.side = newSide;
+        $('#edit-side').val(newSide);
+        state.orientation = newSide.toLowerCase();
+        if (state.board) state.board.orientation(state.orientation);
+        updateCoordinates(state.orientation);
+
+        state.suppressRealtimeUntil = Date.now() + 2500;
+        const newPgn = serializeTreeToPgn(state.treeRoot);
+        await supabaseClient.from('opening_studies').update({ pgn: newPgn, side: newSide }).eq('id', state.activeStudy.id);
+        state.activeStudy.pgn = newPgn;
+        $('#edit-pgn').val(newPgn);
+        renderTreePreview();
+        renderVariationsList();
+        goToNode(state.treeRoot);
+        broadcastLiveUpdate();
+        showToast(`Turn switched to ${newSide} & saved live!`, 'success');
+      } else {
+        triggerEngineAnalysis(newFen);
+      }
+    }
+
+    function updateFenFeeder(fen) {
+      state.editorBoardFen = fen;
+      $('#fen-feeder-input').val(fen);
+    }
+
+    function copyCurrentFen() {
+      navigator.clipboard.writeText($('#fen-feeder-input').val());
+      showToast('FEN copied to clipboard!', 'success');
+    }
+
+    function applyFenFromFeeder() {
+      const fen = $('#fen-feeder-input').val().trim();
+      try {
+        const testGame = new Chess(fen);
+        state.editorBoardFen = fen;
+        if (state.board) state.board.position(fen, false);
+        const turn = testGame.turn();
+        updateTurnDisplay(turn);
+        triggerEngineAnalysis(fen);
+        showToast('Position loaded on board! Click "Save Pos" to save to this line.', 'info');
+      } catch(e) {
+        showToast('Invalid FEN! Make sure both White & Black Kings are placed.', 'error');
+      }
+    }
+
+    async function saveEditedPositionToCloud() {
+      if (!state.activeStudy) return;
+      const fen = $('#fen-feeder-input').val().trim();
+      let testGame;
+      try {
+        testGame = new Chess(fen);
+      } catch(e) {
+        return showToast('Invalid position! Ensure both White & Black Kings are on the board.', 'error');
+      }
+
+      const newTurn = testGame.turn();
+      const newSide = newTurn === 'b' ? 'Black' : 'White';
+
+      // Build updated PGN preserving FEN and re-validating existing moves (if still legal from new FEN)
+      state.treeRoot.fen = fen;
+      const candidatePgn = serializeTreeToPgn(state.treeRoot);
+      const reparsed = parsePgnToTree(candidatePgn);
+      const finalPgn = serializeTreeToPgn(reparsed.root);
+
+      $('#sync-status').text('Syncing...');
+      state.suppressRealtimeUntil = Date.now() + 2500;
+
+      try {
+        const { error } = await supabaseClient
+          .from('opening_studies')
+          .update({ pgn: finalPgn, side: newSide })
+          .eq('id', state.activeStudy.id);
+
+        if (error) throw error;
+
+        state.activeStudy.pgn = finalPgn;
+        state.activeStudy.side = newSide;
+        $('#edit-pgn').val(finalPgn);
+        $('#edit-side').val(newSide);
+        state.treeRoot = reparsed.root;
+        state.nodeMap = reparsed.nodeMap;
+        state.orientation = newSide.toLowerCase();
+        if (state.board) state.board.orientation(state.orientation);
+        updateCoordinates(state.orientation);
+
+        renderTreePreview();
+        renderVariationsList();
+        renderLinesReorderList();
+        goToNode(state.treeRoot);
+        broadcastLiveUpdate();
+        $('#sync-status').text('Synced ✓');
+        showToast('✓ Starting position saved to cloud (no duplicate created)!', 'success');
+      } catch(e) {
+        $('#sync-status').text('Sync Error ✕');
+        showToast('Save Pos error: ' + e.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // STOCKFISH ENGINE ANALYSIS
+    // =========================================================================
+    function initStockfishWorker() {
+      if (state.stockfishWorker) return;
+      try {
+        const workerScript = `importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');`;
+        const blob = new Blob([workerScript], { type: 'application/javascript' });
+        state.stockfishWorker = new Worker(URL.createObjectURL(blob));
+        state.stockfishWorker.onmessage = e => handleEngineMessage(typeof e.data === 'string' ? e.data : '');
+        state.stockfishWorker.postMessage('uci');
+        state.stockfishWorker.postMessage('isready');
+      } catch(err) {
+        console.warn('Stockfish worker error:', err);
+      }
+    }
+
+    function toggleStockfishEngine() {
+      state.engineEnabled = !state.engineEnabled;
+      const btn = $('#engine-toggle-btn');
+      const icon = $('#engine-toggle-icon');
+      const label = $('#engine-toggle-label');
+
+      if (state.engineEnabled) {
+        initStockfishWorker();
+        btn.removeClass('bg-slate-800 text-slate-400 border-slate-700').addClass('bg-emerald-500 text-slate-950 border-emerald-400');
+        icon.text('✓');
+        label.text('Engine On');
+        triggerEngineAnalysis();
+        showToast('Stockfish Engine analysis activated!', 'success');
+      } else {
+        btn.removeClass('bg-emerald-500 text-slate-950 border-emerald-400').addClass('bg-slate-800 text-slate-400 border-slate-700');
+        icon.text('✕');
+        label.text('Engine Off');
+        if (state.stockfishWorker) state.stockfishWorker.postMessage('stop');
+        $('#engine-eval-score').text('+0.0').removeClass('text-emerald-400 text-rose-400 text-amber-300').addClass('text-slate-300');
+        $('#engine-depth-display').text('(Depth 0)');
+        $('#engine-pv-line').html('<span class="text-slate-500 italic">Toggle engine on to calculate top lines...</span>');
+      }
+    }
+
+    function triggerEngineAnalysis(fenOverride = null) {
+      if (!state.engineEnabled || !state.stockfishWorker) return;
+      const fen = fenOverride || (state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : state.editorBoardFen));
+      try { new Chess(fen); } catch(e) { return; }
+      state.stockfishWorker.postMessage('stop');
+      state.stockfishWorker.postMessage(`position fen ${fen}`);
+      state.stockfishWorker.postMessage('go depth 16');
+      $('#engine-pv-line').html('<span class="text-amber-400 italic">Calculating top engine lines...</span>');
+    }
+
+    function evaluateCurrentPosition() {
+      if (!state.engineEnabled) toggleStockfishEngine();
+      else triggerEngineAnalysis();
+    }
+
+    function handleEngineMessage(line) {
+      if (!line.includes('depth') || !line.includes('score')) return;
+      const depthMatch = line.match(/depth\s+(\d+)/);
+      if (depthMatch) $('#engine-depth-display').text(`(Depth ${depthMatch[1]})`);
+
+      const activeFen = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : state.editorBoardFen);
+      let activeTurn = 'w';
+      try { activeTurn = new Chess(activeFen).turn(); } catch(e) {}
+
+      const cpMatch = line.match(/score\s+cp\s+(-?\d+)/);
+      const mateMatch = line.match(/score\s+mate\s+(-?\d+)/);
+
+      if (cpMatch) {
+        let cp = parseInt(cpMatch[1], 10);
+        if (activeTurn === 'b') cp = -cp;
+        const score = (cp / 100).toFixed(1);
+        $('#engine-eval-score').text((cp >= 0 ? '+' : '') + score).removeClass('text-slate-300 text-emerald-400 text-rose-400 text-amber-300').addClass(cp >= 0 ? 'text-emerald-400' : 'text-rose-400');
+      } else if (mateMatch) {
+        let m = parseInt(mateMatch[1], 10);
+        if (activeTurn === 'b') m = -m;
+        $('#engine-eval-score').text((m > 0 ? '+M' : '-M') + Math.abs(m)).removeClass('text-slate-300 text-emerald-400 text-rose-400').addClass('text-amber-300');
+      }
+
+      const pvMatch = line.match(/\spv\s+(.+)$/);
+      if (pvMatch) {
+        try {
+          const rawMoves = pvMatch[1].split(' ').slice(0, 10);
+          const tempGame = new Chess(activeFen);
+          const sanTokens = [];
+          for (let uci of rawMoves) {
+            const m = tempGame.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+            if (m) sanTokens.push(m.san);
+          }
+          if (sanTokens.length > 0) {
+            $('#engine-pv-line').text(sanTokens.map((m, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ${m}` : m)).join(' '));
+          }
+        } catch(e) {}
+      }
+    }
+
+    // =========================================================================
+    // TREE NAVIGATION, HINT & COMMENTS
+    // =========================================================================
+    function previewEditedPgn() {
+      const pgn = $('#edit-pgn').val();
+      const parsed = parsePgnToTree(pgn);
+      state.treeRoot = parsed.root;
+      state.nodeMap = parsed.nodeMap;
+      renderTreePreview();
+      renderVariationsList();
+      goToNode(state.treeRoot);
+    }
+
+    function renderTreePreview() {
+      const container = $('#pgn-tree-preview').empty();
+      if (!state.treeRoot || !state.treeRoot.children.length) {
+        container.html('<span class="text-slate-500 italic">No moves recorded yet. Click <b>Edit Main</b> to record moves on the board!</span>');
+        return;
+      }
+
+      function renderSeq(startNode, isVar, forceNum) {
+        let html = '';
+        let cur = startNode;
+        let needNum = forceNum;
+        while (cur) {
+          let numPrefix = '';
+          if (cur.color === 'w') numPrefix = `<span class="text-slate-400 font-mono mr-0.5">${cur.moveNumber}.</span>`;
+          else if (needNum) numPrefix = `<span class="text-slate-400 font-mono mr-0.5">${cur.moveNumber}...</span>`;
+          needNum = false;
+          html += `<span class="pgn-move-token ${isVar ? 'font-semibold text-slate-200' : 'font-extrabold text-white'}" data-node-id="${cur.id}">${numPrefix}${escapeHtml(cur.san)}${escapeHtml(cur.nag || '')}</span>`;
+          if (cur.comment) { html += `<span class="pgn-comment">(${escapeHtml(cur.comment)})</span>`; needNum = true; }
+          if (cur.parent && cur.parent.children.length > 1 && cur.parent.children[0].id === cur.id) {
+            cur.parent.children.slice(1).forEach(v => {
+              html += `<span class="pgn-variation-block">(<span class="ml-1">${renderSeq(v, true, true)}</span>)</span>`;
+            });
+            needNum = true;
+          }
+          cur = cur.children[0] || null;
+        }
+        return html;
+      }
+
+      container.html(renderSeq(state.treeRoot.children[0], false, true));
+      container.off('click', '.pgn-move-token').on('click', '.pgn-move-token', function() {
+        if (state.isRecordMode) return;
+        const id = $(this).attr('data-node-id');
+        if (id && state.nodeMap[id]) goToNode(state.nodeMap[id]);
+      });
+    }
+
+    function goToNode(node) {
+      if (!node) return;
+      state.currentNode = node;
+      state.editorBoardFen = node.fen;
+      if (state.board) state.board.position(node.fen, false);
+
+      $('#opening-board .square-55d63').removeClass('highlight-last-move highlight-selected highlight-hint highlight-piece-hint');
+      if (node.from && node.to) {
+        $(`#opening-board .square-${node.from}`).addClass('highlight-last-move');
+        $(`#opening-board .square-${node.to}`).addClass('highlight-last-move');
+      }
+      $('.pgn-move-token').removeClass('pgn-move-active');
+      $(`.pgn-move-token[data-node-id="${node.id}"]`).addClass('pgn-move-active');
+
+      try { updateTurnDisplay(new Chess(node.fen).turn()); } catch(e) {}
+      updateFenFeeder(node.fen);
+      triggerEngineAnalysis(node.fen);
+    }
+
+    function goToStart() { if (!state.isRecordMode && state.treeRoot) goToNode(state.treeRoot); }
+    function stepBackward() { if (!state.isRecordMode && state.currentNode?.parent) goToNode(state.currentNode.parent); }
+    function stepForward() { if (!state.isRecordMode && state.currentNode?.children?.length) goToNode(state.currentNode.children[0]); }
+    function goToEnd() {
+      if (state.isRecordMode) return;
+      let c = state.currentNode || state.treeRoot;
+      while (c?.children?.length) c = c.children[0];
+      if (c) goToNode(c);
+    }
+
+    function flipBoard() {
+      if (!state.board) return;
+      state.board.flip();
+      state.orientation = state.board.orientation();
+      updateCoordinates(state.orientation);
+    }
+
+    function updateCoordinates(orient) {
+      if (orient === 'black') {
+        $('#rank-labels').html('<span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>');
+        $('#file-labels').html('<span>h</span><span>g</span><span>f</span><span>e</span><span>d</span><span>c</span><span>b</span><span>a</span>');
+      } else {
+        $('#rank-labels').html('<span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>');
+        $('#file-labels').html('<span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>');
+      }
+    }
+
+    function giveSuperHint() {
+      const node = state.currentNode || state.treeRoot;
+      if (!node || !node.children || node.children.length === 0) {
+        return showToast('No next move in tree from this position.', 'info');
+      }
+      const next = node.children[0];
+      clearSelection();
+      $(`#opening-board .square-${next.from}`).addClass('highlight-piece-hint');
+      showGenericPopup('💡', 'Super User Hint', `Next move starts at ${next.from.toUpperCase()} (${next.san})`, 'bg-amber-400 text-blue-950', 'Okay');
+    }
+
+    async function addCommentToSelectedMove() {
+      if (!state.currentNode || !state.currentNode.san) return showToast('Click a move in the tree first!', 'error');
+      const existing = state.currentNode.comment || '';
+      const txt = prompt(`Comment for ${state.currentNode.moveNumber}${state.currentNode.color === 'b' ? '...' : '.'} ${state.currentNode.san}:`, existing);
+      if (txt === null) return;
+      state.currentNode.comment = txt.trim();
+      await persistCurrentTreeToSupabase('✓ Move comment saved to Supabase!');
+    }
+
+    // =========================================================================
+    // SAVE METADATA & DELETE ACTIONS (STRICT UPDATE / DELETE)
+    // =========================================================================
+    async function saveActiveLineToSupabase() {
+      if (!state.activeStudy) return;
+      const payload = {
+        training_type: $('#edit-training-type').val() || state.activeTrainingType || 'Openings',
+        opening_name: $('#edit-opening-name').val().trim() || 'General Topics',
+        line_title: $('#edit-line-title').val().trim(),
+        side: $('#edit-side').val(),
+        level: $('#edit-level').val(),
+        result: $('#edit-result').val(),
+        pgn: $('#edit-pgn').val().trim(),
+        description: $('#edit-desc').val().trim(),
+        tags: $('#edit-tags').val().split(',').map(t => t.trim()).filter(Boolean)
+      };
+      if (!payload.line_title || !payload.pgn) return showToast('Line title and PGN are required!', 'error');
+
+      state.suppressRealtimeUntil = Date.now() + 2500;
+      try {
+        const { error } = await supabaseClient.from('opening_studies').update(payload).eq('id', state.activeStudy.id);
+        if (error) throw error;
+        state.activeTrainingType = payload.training_type;
+        state.activeOpeningName = payload.opening_name;
+        broadcastLiveUpdate();
+        showToast('✓ Updated line in cloud (no duplicate created)!', 'success');
+        await fetchAllData(true);
+      } catch(e) { showToast('Save error: ' + e.message, 'error'); }
+    }
+
+    function deleteLineById(id, e) {
+      if (e) e.stopPropagation();
+      if (!id) return;
+      customConfirm('Delete Training Line / Position', 'Permanently delete this item from Supabase?', async () => {
+        state.suppressRealtimeUntil = Date.now() + 2500;
+        const { error } = await supabaseClient.from('opening_studies').delete().eq('id', id);
+        if (error) return showToast(error.message, 'error');
+        broadcastLiveUpdate();
+        showToast('✓ Position / Line deleted!', 'success');
+        await fetchAllData(true);
+      });
+    }
+
+    function deleteOpeningByName(opName) {
+      if (!opName) return;
+      const tType = state.activeTrainingType || 'Openings';
+      customConfirm('Delete Entire Chapter', `Permanently delete ALL items in "${opName}" (${tType})?`, async () => {
+        state.suppressRealtimeUntil = Date.now() + 2500;
+        const { error } = await supabaseClient.from('opening_studies').delete().eq('training_type', tType).eq('opening_name', opName);
+        if (error) return showToast(error.message, 'error');
+        broadcastLiveUpdate();
+        showToast(`Deleted "${opName}"!`, 'success');
+        state.activeOpeningName = null;
+        $('#opening-arena-screen').addClass('hidden');
+        $('#chapters-grid-screen').removeClass('hidden');
+        await fetchAllData(true);
+      });
+    }
+
+    // CREATE MODAL
+    function openCreateModal(prefillOpening = '') {
+      populateTrainingTypeSelects();
+      $('#new-training-type').val(state.activeTrainingType || 'Openings');
+      refreshChapterDatalist($('#new-training-type').val());
+      $('#new-opening-name').val(prefillOpening || '');
+      $('#new-line-title').val('');
+      $('#new-pgn').val('');
+      $('#new-desc').val('');
+      $('#new-tags').val('');
+      $('#create-line-modal').removeClass('hidden');
+    }
+    function closeCreateModal() { $('#create-line-modal').addClass('hidden'); }
+
+    async function saveNewOpeningLine() {
+      const trainingType = $('#new-training-type').val() || state.activeTrainingType || 'Openings';
+      const openingName = $('#new-opening-name').val().trim() || 'General Topics';
+      const existingCount = state.allStudies.filter(s =>
+        getStudyTrainingType(s).toLowerCase() === trainingType.toLowerCase() &&
+        (s.opening_name || '').trim() === openingName
+      ).length;
+
+      const payload = {
+        training_type: trainingType,
+        opening_name: openingName,
+        line_title: $('#new-line-title').val().trim(),
+        side: $('#new-side').val(),
+        level: $('#new-level').val(),
+        result: $('#new-result').val(),
+        pgn: $('#new-pgn').val().trim(),
+        description: $('#new-desc').val().trim(),
+        tags: $('#new-tags').val().split(',').map(t => t.trim()).filter(Boolean),
+        order_index: existingCount + 1
+      };
+      if (!payload.line_title || !payload.pgn) return showToast('Line Title and PGN/FEN are required!', 'error');
+
+      $('#btn-save-new-line').prop('disabled', true).text('Saving...');
+      try {
+        const { error } = await supabaseClient.from('opening_studies').insert([payload]);
+        if (error) throw error;
+        state.activeTrainingType = trainingType;
+        closeCreateModal();
+        broadcastLiveUpdate();
+        showToast(`Added "${payload.line_title}" to ${trainingType}!`, 'success');
+        await fetchAllData(true);
+      } catch(e) { showToast(e.message, 'error'); }
+      finally { $('#btn-save-new-line').prop('disabled', false).text('Save to Cloud'); }
+    }
+
+    // SAMPLE CATALAN SEED
+    async function seedCatalanSample() {
+      const sampleRows = [
+        {
+          training_type: 'Openings',
+          opening_name: 'Catalan Theory for possible moves',
+          line_title: 'Catalan: Open Catalan, Mainline (Qc2, Classical Line)',
+          side: 'White',
+          level: 'Intermediate',
+          result: '*',
+          description: 'Master the Classical Open Catalan with 7.Qc2 and learn how White targets Black\'s queenside pawns.',
+          tags: ['Catalan', 'Open', 'Mainline'],
+          order_index: 1,
+          pgn: '1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O 6. O-O dxc4 7. Qc2 {simply going after the pawn, this is preferred over Ne5 because it saves time.} (7. Ne5 h6) 7... a6 (7... b5 {holding on to the pawn} 8. a4 bxa4 (8... b4 9. Nfd2 c6 10. Nxc4 Qxd4 11. Rd1 Qc5 12. Be3 Qh5 13. Nbd2) 9. Bg5 {no need to go after the pawns right away. They are extremely weak and impossible to hold on to. This move tries to prevent black from playing Nd5 in order to block the g2 bishop from attacking black\'s rook in the event that white moves their f3 knight to open up their bishop.} h6 10. Bxf6 Bxf6 11. Ng5 {engine move, gives up the knight for the rook.} hxg5 12. Bxa8 {white is up an exchange and black has doubled pawns.}) (7... Bd7) 8. Qxc4 b5 9. Qc2 Bb7 10. Bd2 {preventing Be4 and preparing Ba5 or Rc1.}'
+        },
+        {
+          training_type: 'Openings',
+          opening_name: 'Catalan Theory for possible moves',
+          line_title: 'Catalan: Closed Variation (4...Be7 5.Bg2 O-O 6.O-O c6)',
+          side: 'White',
+          level: 'Intermediate',
+          result: '*',
+          description: 'Solid Closed Catalan setup against ...c6 where White maintains central tension and expands.',
+          tags: ['Catalan', 'Closed'],
+          order_index: 2,
+          pgn: '1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O 6. O-O c6 {Solid triangle structure defending d5.} 7. Qc2 b6 8. Nbd2 Bb7 9. e4 {Striking in the center once development is complete.} (9. b3 Nbd7 10. Bb2 Rc8)'
+        }
+      ];
+
+      try {
+        const { error } = await supabaseClient.from('opening_studies').insert(sampleRows);
+        if (error) throw error;
+        broadcastLiveUpdate();
+        showToast('✓ Seeded Catalan Opening Theory!', 'success');
+        await fetchAllData(true);
+      } catch(e) { showToast('Seed error: ' + e.message, 'error'); }
+    }
+
+    $(document).ready(() => {
+      lucide.createIcons();
+      fetchAllData(false);
+
+      $('#popup-action-btn').on('click', dismissGenericPopup);
+
+      $('.promo-choice-btn').on('click', function() {
+        const piece = $(this).attr('data-piece');
+        $('#promotion-modal').addClass('hidden').css('display', 'none');
+        if (state.pendingPromotion) {
+          const { source, target } = state.pendingPromotion;
+          state.pendingPromotion = null;
+          handleBoardMove(source, target, piece);
+          const fenNow = state.isRecordMode ? state.recordGame.fen() : (state.currentNode ? state.currentNode.fen : state.editorBoardFen);
+          if (state.board) state.board.position(fenNow, false);
+        }
+      });
+
+      // Touch & click square tap handler for Board Editor + Tap-to-Move
+      const boardEl = document.getElementById('opening-board');
+      if (boardEl) {
+        let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+        boardEl.addEventListener('touchstart', e => {
+          const t = e.touches[0];
+          touchStartX = t.clientX; touchStartY = t.clientY; touchStartTime = Date.now();
+        }, { passive: true });
+        boardEl.addEventListener('touchend', e => {
+          const t = e.changedTouches[0];
+          const dist = Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY);
+          const duration = Date.now() - touchStartTime;
+          if (dist < 12 && duration < 400) {
+            const el = document.elementFromPoint(t.clientX, t.clientY);
+            const sqEl = el && el.closest('.square-55d63');
+            if (sqEl) {
+              const sq = sqEl.getAttribute('data-square');
+              if (sq) { state.lastTapHandledTime = Date.now(); handleSquareTap(sq); }
+            }
+          }
+        }, { passive: true });
+        boardEl.addEventListener('click', e => {
+          if (Date.now() - (state.lastTapHandledTime || 0) < 400) return;
+          const sqEl = e.target.closest('.square-55d63');
+          if (sqEl) {
+            const sq = sqEl.getAttribute('data-square');
+            if (sq) handleSquareTap(sq);
+          }
+        });
+      }
+
+      // Batch dropzone
+      const dz = $('#pgn-dropzone');
+      dz.on('click', (e) => {
+        if (e.target.id !== 'batch-pgn-file-input') $('#batch-pgn-file-input').click();
+      });
+      $('#batch-pgn-file-input').on('change', function() {
+        if (this.files && this.files.length) handleBatchFilesSelected(this.files);
+      });
+      dz.on('dragover dragenter', (e) => { e.preventDefault(); e.stopPropagation(); dz.addClass('dropzone-active'); });
+      dz.on('dragleave dragend', (e) => { e.preventDefault(); e.stopPropagation(); dz.removeClass('dropzone-active'); });
+      dz.on('drop', (e) => {
+        e.preventDefault(); e.stopPropagation(); dz.removeClass('dropzone-active');
+        const files = e.originalEvent?.dataTransfer?.files;
+        if (files && files.length) handleBatchFilesSelected(files);
+      });
+
+      $('#single-pgn-file-input').on('change', function() {
+        if (this.files && this.files[0]) handleSingleFileLoaded(this.files[0]);
+      });
+
+      $(window).on('resize', () => { if (state.board) state.board.resize(); });
+
+      $(document).on('keydown', (e) => {
+        if ($('#opening-arena-screen').hasClass('hidden') || state.isRecordMode) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); stepBackward(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); stepForward(); }
+        else if (e.key === 'Home') { e.preventDefault(); goToStart(); }
+        else if (e.key === 'End') { e.preventDefault(); goToEnd(); }
+      });
+
+      if (supabaseClient) {
+        try {
+          supabaseClient
+            .channel('realtime:opening_studies_super')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'opening_studies' }, () => {
+              if (Date.now() < state.suppressRealtimeUntil) return;
+              fetchAllData(true);
+            })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'training_methods' }, () => {
+              if (Date.now() < state.suppressRealtimeUntil) return;
+              fetchAllData(true);
+            })
+            .subscribe();
+        } catch(e) {}
+      }
+      try {
+        new BroadcastChannel('gambit_openings_sync').onmessage = () => {
+          if (Date.now() < state.suppressRealtimeUntil) return;
+          fetchAllData(true);
+        };
+      } catch(e) {}
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coach Portal &amp; Analytics Hub - Gambit Chess Academy</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- jQuery, Supabase & Icons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+    body { font-family: 'Outfit', sans-serif; }
+    .font-brand { font-family: 'Cinzel', serif; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirmation Dialog Modal -->
+  <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="w-12 h-12 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center justify-center text-amber-400 mx-auto">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div class="text-center">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-white">Confirmation</h3>
+        <p id="confirm-modal-msg" class="text-xs text-slate-400 mt-1">Are you sure you want to proceed?</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button id="confirm-btn-cancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-xs border border-slate-700 transition">Cancel</button>
+        <button id="confirm-btn-action" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase Coach Login / Register Screen -->
+  <div id="login-overlay" class="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md border border-stone-200 text-center">
+      <div class="w-16 h-16 bg-amber-500 rounded-2xl flex items-center justify-center font-bold text-4xl text-[#0a1128] shadow-inner mx-auto mb-6">♞</div>
+      <h1 class="text-3xl font-bold text-blue-950 font-brand mb-1">Gambit Academy</h1>
+      <p id="auth-sub-title" class="text-stone-500 font-medium mb-6 text-sm">Secure Coach Portal Login</p>
+
+      <form id="coach-login-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div class="text-left">
+          <label class="text-xs font-bold text-stone-500 uppercase tracking-wide ml-1">Email Address</label>
+          <div class="relative mt-1">
+            <i data-lucide="mail" class="absolute left-3 top-3.5 text-stone-400 w-5 h-5"></i>
+            <input type="email" id="auth_email" required placeholder="coach@gambitchess.com"
+              class="w-full pl-10 pr-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none font-medium text-sm text-stone-800 transition-all">
+          </div>
+        </div>
+
+        <div class="text-left">
+          <label class="text-xs font-bold text-stone-500 uppercase tracking-wide ml-1">Password</label>
+          <div class="relative mt-1">
+            <i data-lucide="lock" class="absolute left-3 top-3.5 text-stone-400 w-5 h-5"></i>
+            <input type="password" id="auth_password" required placeholder="••••••••"
+              class="w-full pl-10 pr-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none font-bold text-sm text-stone-800 transition-all">
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-rose-600 text-xs font-bold bg-rose-50 p-2.5 rounded-xl border border-rose-200 text-center"></div>
+        <div id="login-message" class="hidden text-emerald-600 text-xs font-bold bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 text-center"></div>
+
+        <button id="auth-submit-btn" type="submit" class="w-full bg-blue-900 hover:bg-blue-950 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 mt-2 text-sm">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+          <span id="auth-btn-label">Authenticate</span>
+        </button>
+      </form>
+
+      <div class="mt-6 border-t border-stone-100 pt-6">
+        <p class="text-sm text-stone-500 font-medium">
+          <span id="auth-toggle-prompt">Need an account?</span>
+          <button type="button" onclick="toggleAuthMode()" id="auth-toggle-btn" class="text-blue-700 font-bold ml-1 hover:underline focus:outline-none">
+            Register
+          </button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated Portal View -->
+  <div id="portal-container" class="hidden flex-1 flex flex-col">
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-40 px-4 py-3 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+          <div class="bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 p-2 rounded-xl font-black text-lg">👑</div>
+          <div>
+            <h1 class="text-xl font-bold text-amber-400 flex items-center gap-2">
+              Coach Portal <span class="text-xs bg-amber-400/10 text-amber-400 border border-amber-400/20 px-2 py-0.5 rounded font-mono">v4.1 Realtime Pro</span>
+            </h1>
+            <p class="text-xs text-slate-400">Curriculum Management, Studies Tracker &amp; Live Student Analytics | Gambit Chess Academy</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <div id="user-display-badge" class="px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 rounded-lg text-xs font-mono flex items-center gap-1.5">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+            <span id="coach-user-email">coach@gambitchess.com</span>
+          </div>
+
+          <div id="cloud-sync-badge" class="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-lg text-xs font-mono flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="realtime-status-text">⚡ Supabase Realtime</span>
+          </div>
+
+          <button onclick="logoutCoach()" class="bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-300 border border-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Exit Session
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs & Admin Pages Bar -->
+    <div class="max-w-7xl mx-auto w-full px-4 pt-4">
+      <nav class="flex flex-col gap-3 border-b border-slate-800 pb-3">
+        <!-- Row 1: Portal Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center space-x-2 flex-wrap gap-y-2">
+            <button onclick="switchTab('students')" id="tab-btn-students" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-2 bg-indigo-600 border-indigo-500 text-white">
+              <i data-lucide="graduation-cap" class="w-4 h-4"></i> Active Student Roster &amp; Studies
+            </button>
+            <button onclick="switchTab('pgn')" id="tab-btn-pgn" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-2 bg-slate-900 border-slate-800 text-slate-400 hover:text-white">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i> PGN &amp; Roadmap Batch Manager
+            </button>
+          </div>
+          <div class="text-[11px] font-mono text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span id="last-synced-label">Live sync active</span>
+          </div>
+        </div>
+
+        <!-- Row 2: All 5 Academy Admin Pages -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-amber-400"></i> Admin Pages:
+          </span>
+          <a href="./Super%20User%20for%20Puzzles%20V2.2.html" target="_top"
+             onclick="try { window.top.location.href = this.href; return false; } catch(e) {}"
+             title="Edit solution lines, reorder daily sums, upload puzzle batches"
+             class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-2 rounded-xl text-xs shadow-sm border border-indigo-400/60 flex items-center gap-1.5 transition active:scale-95">
+            <span>🎯</span> Puzzles Admin
+          </a>
+          <a href="./Super%20user%20for%20Studies%20V2.2.html" target="_top"
+             onclick="try { window.top.location.href = this.href; return false; } catch(e) {}"
+             title="Reorder topics, arrange sums, upload curriculum PGNs"
+             class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3 py-2 rounded-xl text-xs shadow-sm border border-amber-300 flex items-center gap-1.5 transition active:scale-95">
+            <span>📚</span> Studies Admin
+          </a>
+          <a href="./Coach%20Portal%20-%20Student%20Games.html" target="_top"
+             onclick="try { window.top.location.href = this.href; return false; } catch(e) {}"
+             title="Manage Computer vs Online settings and matches"
+             class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl text-xs shadow-sm border border-emerald-400/60 flex items-center gap-1.5 transition active:scale-95">
+            <span>🤖</span> Computer vs Online Admin
+          </a>
+          <a href="./Super%20User%20PracticeV1.2.html" target="_top"
+             onclick="try { window.top.location.href = this.href; return false; } catch(e) {}"
+             title="Manage Practice drills and configurations"
+             class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-2 rounded-xl text-xs shadow-sm border border-sky-400/60 flex items-center gap-1.5 transition active:scale-95">
+            <span>♟️</span> Practice Admin
+          </a>
+          <a href="./Super%20User%20TrainingV1.3.html" target="_top"
+             onclick="try { window.top.location.href = this.href; return false; } catch(e) {}"
+             title="Manage Training sessions and curriculum"
+             class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-2 rounded-xl text-xs shadow-sm border border-purple-400/60 flex items-center gap-1.5 transition active:scale-95">
+            <span>🏋️</span> Training Admin
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
+
+      <!-- TAB 1: ACTIVE STUDENT PROGRESS & STUDIES ROSTER (DEFAULT) -->
+      <section id="tab-students" class="space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+
+          <!-- Roster Header -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="text-lg font-bold text-white flex items-center gap-2 flex-wrap">
+                    Student Activity &amp; Studies Analytics
+                    <span id="active-students-badge" class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 px-3 py-0.5 rounded-full font-mono font-bold flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span>0 Active</span>
+                    </span>
+                  </h2>
+                  <p class="text-xs text-slate-400 mt-0.5">Realtime sync with Supabase <code class="text-sky-400 font-mono text-[11px]">students</code>, <code class="text-amber-400 font-mono text-[11px]">student_activity_summary</code> &amp; <code class="text-indigo-400 font-mono text-[11px]">student_study_activity</code>.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-2">
+              <button onclick="resetStudentFilters()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2 rounded-xl font-semibold border border-slate-700 transition flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Filters
+              </button>
+              <button onclick="fetchStudentRoster(false)" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1 shadow-md">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Roster
+              </button>
+            </div>
+          </div>
+
+          <!-- Activity View Mode Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 border border-slate-800/80 p-3 rounded-xl">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Activity Mode:</span>
+              <button onclick="setActivityMode('all')" id="mode-btn-all" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-indigo-600 text-white border-indigo-500 shadow">
+                ⚡ All Activity
+              </button>
+              <button onclick="setActivityMode('puzzles')" id="mode-btn-puzzles" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-slate-900 border-slate-800 text-slate-400 hover:text-white">
+                🧩 Tactics / Sums
+              </button>
+              <button onclick="setActivityMode('studies')" id="mode-btn-studies" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-slate-900 border-slate-800 text-slate-400 hover:text-white">
+                📖 Studies Portal Activity
+              </button>
+            </div>
+
+            <!-- Quick Level Tabs -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-bold text-slate-500 uppercase mr-1">Batch Level:</span>
+              <button onclick="setRosterLevelFilter('ALL')" id="lvl-btn-ALL" class="roster-lvl-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-500 text-slate-950 border-amber-400 shadow">All</button>
+              <button onclick="setRosterLevelFilter('Beginners')" id="lvl-btn-Beginners" class="roster-lvl-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-900 border-slate-800 text-slate-400 hover:text-white">Beginners</button>
+              <button onclick="setRosterLevelFilter('Intermediate')" id="lvl-btn-Intermediate" class="roster-lvl-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-900 border-slate-800 text-slate-400 hover:text-white">Intermediate</button>
+              <button onclick="setRosterLevelFilter('Advanced')" id="lvl-btn-Advanced" class="roster-lvl-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-900 border-slate-800 text-slate-400 hover:text-white">Advanced</button>
+            </div>
+          </div>
+
+          <!-- 3 PRIMARY FILTERS BAR -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
+            <div class="md:col-span-4 relative">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">1. Student Name Search</label>
+              <div class="relative">
+                <input type="text" id="roster-search-input" oninput="applyRosterFilters()" placeholder="Search name, parent, or STU-ID..."
+                  class="w-full bg-slate-900 border border-slate-800 text-xs rounded-xl pl-8 pr-3 py-2.5 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500">
+                <i data-lucide="user" class="w-4 h-4 text-slate-500 absolute left-2.5 top-2.5"></i>
+              </div>
+            </div>
+
+            <div class="md:col-span-4">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">2. Batch Filter (Live from Supabase)</label>
+              <div class="relative">
+                <select id="roster-batch-select" onchange="applyRosterFilters()" class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl pl-8 pr-8 py-2.5 focus:ring-1 focus:ring-amber-500 outline-none appearance-none cursor-pointer">
+                  <option value="ALL">All Batches</option>
+                </select>
+                <i data-lucide="filter" class="w-4 h-4 text-slate-500 absolute left-2.5 top-2.5 pointer-events-none"></i>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 absolute right-2.5 top-2.5 pointer-events-none"></i>
+              </div>
+            </div>
+
+            <div class="md:col-span-4">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">3. Date Filter</label>
+              <div class="grid grid-cols-12 gap-1.5">
+                <div class="col-span-5 relative">
+                  <select id="roster-date-type" onchange="handleDateTypeChange()" class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl px-2 py-2.5 focus:ring-1 focus:ring-amber-500 outline-none cursor-pointer">
+                    <option value="Date">Date</option>
+                    <option value="Month">Month</option>
+                    <option value="Year">Year</option>
+                    <option value="Date Range">Date Range</option>
+                    <option value="All Time" selected>All Time</option>
+                  </select>
+                </div>
+                <div class="col-span-7" id="roster-date-inputs">
+                  <div class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-500 rounded-xl px-3 py-2.5 font-mono">All Time History</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Student Table -->
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-950 text-slate-400 uppercase tracking-wider font-bold border-b border-slate-800">
+                <tr id="roster-table-headers"></tr>
+              </thead>
+              <tbody id="student-table-body" class="divide-y divide-slate-800 bg-slate-900/40">
+                <tr>
+                  <td colspan="10" class="py-8 text-center text-slate-500">Loading active student roster...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB 2: PGN & ROADMAP BATCH MANAGER -->
+      <section id="tab-pgn" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col h-[680px]">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+              <span class="text-xs font-black uppercase tracking-widest text-amber-500 flex items-center gap-1.5">
+                <i data-lucide="database" class="w-4 h-4 text-amber-400"></i> DATABASE
+              </span>
+              <span id="db-total-count" class="text-xs font-mono text-slate-400">0 Puzzles</span>
+            </div>
+
+            <div class="relative mb-3">
+              <input type="text" id="db-search-input" onkeyup="filterDatabaseTree()" placeholder="Search folders & databases..."
+                class="w-full bg-slate-950 border border-slate-800 text-xs rounded-xl pl-8 pr-3 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500/50">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5"></i>
+            </div>
+
+            <div id="database-tree" class="flex-1 overflow-y-auto space-y-1 text-xs pr-1 font-sans"></div>
+
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+              <button onclick="promptCreateFolder()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-xl text-[11px] font-bold border border-slate-700 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="folder-plus" class="w-4 h-4 text-amber-400"></i> New Folder
+              </button>
+              <button onclick="triggerFileInput()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl text-[11px] font-black flex items-center justify-center gap-1.5 shadow-md transition">
+                <i data-lucide="file-up" class="w-4 h-4"></i> Choose PGN
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+              <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+                <div>
+                  <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="file-up" class="text-amber-400 w-5 h-5"></i> PGN File Importer
+                  </h2>
+                  <p class="text-xs text-slate-400 mt-0.5">Upload .pgn files directly into targeted database categories.</p>
+                </div>
+                <button onclick="clearPuzzlesFromCloud()" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800/80 text-rose-300 text-xs px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Cloud DB
+                </button>
+              </div>
+
+              <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Target Category / Folder</label>
+                    <select id="pgn-target-folder" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:ring-1 focus:ring-amber-500 outline-none">
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Database Collection Name</label>
+                    <input type="text" id="pgn-db-title" placeholder="e.g., Mate in two 101-200"
+                      class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:ring-1 focus:ring-amber-500 outline-none">
+                  </div>
+                </div>
+
+                <div id="pgn-drop-zone" class="border-2 border-dashed border-slate-700 hover:border-amber-500 bg-slate-950/60 rounded-2xl p-7 text-center transition-all group relative">
+                  <input type="file" id="pgn-file-input" accept=".pgn,.txt" class="hidden" onchange="handlePgnFileSelect(event)">
+                  <div class="w-12 h-12 bg-slate-800 group-hover:bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto mb-3 transition-colors">
+                    <i data-lucide="upload-cloud" class="w-6 h-6 text-slate-400 group-hover:text-amber-400 transition-colors"></i>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-200">Drag &amp; Drop PGN file here</h3>
+                  <p class="text-xs text-slate-400 mt-1 mb-3">Supports tactical .pgn files with [FEN "..."] tags</p>
+                  <button type="button" onclick="triggerFileInput()" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 hover:border-amber-500 px-4 py-2 rounded-xl text-xs font-bold transition">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i> Browse PGN File
+                  </button>
+                  <div id="file-selected-badge" class="hidden mt-3 inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl text-xs text-amber-400 font-mono font-bold">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span id="file-name-display">filename.pgn</span>
+                    <span id="file-size-display" class="text-slate-400 font-normal">0 KB</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-4 pt-2">
+                  <button onclick="uploadSelectedPgnFile()" id="btn-upload-pgn" disabled
+                    class="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:hover:bg-amber-500 text-slate-950 font-black px-6 py-3 rounded-xl text-xs shadow-lg flex items-center gap-2 transition active:scale-95">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Import PGN File to Database
+                  </button>
+                  <div id="pgn-status" class="text-xs font-bold text-slate-400"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="selected-db-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
+                <div>
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">Selected Database</span>
+                  <h3 id="active-db-title" class="text-base font-bold text-white mt-1">None Selected</h3>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button onclick="promptMoveCurrentDb()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="folder-input" class="w-3.5 h-3.5 text-indigo-400"></i> Move
+                  </button>
+                  <button onclick="promptRenameCurrentDb()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-400"></i> Rename
+                  </button>
+                  <button onclick="downloadActivePgn()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i> Download
+                  </button>
+                  <button onclick="deleteActivePgnCollection()" class="bg-rose-950/40 hover:bg-rose-900 border border-rose-800/60 text-rose-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs text-slate-400 font-mono">
+                  <span>Contains <strong id="active-db-count" class="text-amber-400 font-bold">0</strong> puzzles</span>
+                  <span>Category: <strong id="active-db-folder" class="text-slate-200 font-bold">Problembase</strong></span>
+                </div>
+                <div id="active-db-preview-list" class="max-h-48 overflow-y-auto space-y-1.5 pt-2 text-xs">
+                  <div class="text-slate-500 text-center py-4">Select a database from the tree on the left to view contents</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Context Menu Popup for Database Tree -->
+  <div id="db-context-menu" class="fixed z-50 hidden w-48 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 text-xs text-slate-200 backdrop-blur-md">
+    <button onclick="contextActionMove()" class="w-full text-left px-3 py-2 hover:bg-slate-800 rounded-xl flex items-center gap-2 transition">
+      <i data-lucide="folder-input" class="w-3.5 h-3.5 text-indigo-400"></i> Move to Folder...
+    </button>
+    <button onclick="contextActionRename()" class="w-full text-left px-3 py-2 hover:bg-slate-800 rounded-xl flex items-center gap-2 transition">
+      <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-400"></i> Rename
+    </button>
+    <button onclick="contextActionDownload()" class="w-full text-left px-3 py-2 hover:bg-slate-800 rounded-xl flex items-center gap-2 transition">
+      <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i> Download PGN
+    </button>
+    <div class="my-1 border-t border-slate-800"></div>
+    <button onclick="contextActionDelete()" class="w-full text-left px-3 py-2 hover:bg-rose-900/40 text-rose-300 rounded-xl flex items-center gap-2 transition">
+      <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i> Delete
+    </button>
+  </div>
+
+  <!-- Custom Prompt Input Modal -->
+  <div id="custom-prompt-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4">
+      <h3 id="prompt-modal-title" class="text-base font-bold text-white">Enter Details</h3>
+      <input type="text" id="prompt-modal-input" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-100 outline-none focus:ring-1 focus:ring-amber-500">
+      <div class="flex gap-3 pt-2">
+        <button id="prompt-btn-cancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 rounded-xl text-xs border border-slate-700 transition">Cancel</button>
+        <button id="prompt-btn-submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-xl text-xs shadow-lg transition">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Supabase Configuration
+    const SUPABASE_URL = 'https://jchcpqbekeimcdpjlmvi.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjaGNwcWJla2VpbWNkcGpsbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NDYyNTQsImV4cCI6MjA5MTQyMjI1NH0.PF1bX5BVjNZrGScO5VsutwO4tZFewX5JO3GjyKUcG5I';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+    let isRegisterMode = false;
+    let authLoading = false;
+    let realtimeChannel = null;
+    let rosterDebounceTimer = null;
+    let pgnDebounceTimer = null;
+    let backgroundSyncTimer = null;
+
+    const DEFAULT_CATEGORIES = ["Openings", "Chess Course", "Endings", "Gamebase", "Problembase"];
+
+    // WhatsApp SVG icon matching Screenshot 1
+    const WHATSAPP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Internal ISO YYYY-MM-DD for <input type="date"> filtering
+    function getLocalDateStr(dateInput) {
+      if (!dateInput) return null;
+      const d = new Date(dateInput);
+      if (isNaN(d.getTime())) {
+        const s = String(dateInput);
+        return s.length >= 10 ? s.substring(0, 10) : null;
+      }
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getTodayLocalStr() {
+      return getLocalDateStr(new Date());
+    }
+
+    // Indian Date Format: DD/MM/YYYY
+    function formatIndianDateStr(dateInput) {
+      if (!dateInput) return null;
+      const d = new Date(dateInput);
+      if (isNaN(d.getTime())) {
+        const s = String(dateInput).trim();
+        const match = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+        return s;
+      }
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    // 12-hour Time Format: hh:mm AM/PM
+    function formatTime12Hr(d) {
+      let hours = d.getHours();
+      const minutes = String(d.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+      return `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+    }
+
+    function formatIndianDateTimeParts(dateInput) {
+      if (!dateInput) return { datePart: 'Never', timePart: '', full: 'Never' };
+      const d = new Date(dateInput);
+      if (isNaN(d.getTime())) {
+        const fallback = formatIndianDateStr(dateInput) || String(dateInput);
+        return { datePart: fallback, timePart: '', full: fallback };
+      }
+      const datePart = formatIndianDateStr(d);
+      const timePart = formatTime12Hr(d);
+      return { datePart, timePart, full: `${datePart} ${timePart}` };
+    }
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300',
+        error: 'bg-rose-950/90 border-rose-500/50 text-rose-300',
+        info: 'bg-slate-900/90 border-amber-500/50 text-amber-300'
+      };
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-3 rounded-xl border text-xs font-semibold shadow-2xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+      toast.innerText = msg;
+      $('#toast-container').append(toast);
+      setTimeout(() => {
+        $(toast).fadeOut(300, () => $(toast).remove());
+      }, 3500);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      $('#confirm-modal-title').text(title);
+      $('#confirm-modal-msg').text(message);
+      $('#custom-confirm-modal').removeClass('hidden');
+
+      $('#confirm-btn-action').off('click').one('click', () => {
+        $('#custom-confirm-modal').addClass('hidden');
+        if (onConfirm) onConfirm();
+      });
+
+      $('#confirm-btn-cancel').off('click').one('click', () => {
+        $('#custom-confirm-modal').addClass('hidden');
+      });
+    }
+
+    function customPrompt(title, defaultValue, onSubmit) {
+      $('#prompt-modal-title').text(title);
+      $('#prompt-modal-input').val(defaultValue || '');
+      $('#custom-prompt-modal').removeClass('hidden');
+      $('#prompt-modal-input').focus();
+
+      $('#prompt-btn-submit').off('click').one('click', () => {
+        const val = $('#prompt-modal-input').val().trim();
+        $('#custom-prompt-modal').addClass('hidden');
+        if (onSubmit && val) onSubmit(val);
+      });
+
+      $('#prompt-btn-cancel').off('click').one('click', () => {
+        $('#custom-prompt-modal').addClass('hidden');
+      });
+    }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      $('#login-error').addClass('hidden').text('');
+      $('#login-message').addClass('hidden').text('');
+
+      if (isRegisterMode) {
+        $('#auth-sub-title').text('Create your coach account');
+        $('#auth-btn-label').text('Register Account');
+        $('#auth-toggle-prompt').text('Already have an account?');
+        $('#auth-toggle-btn').text('Sign In');
+      } else {
+        $('#auth-sub-title').text('Secure Coach Portal Login');
+        $('#auth-btn-label').text('Authenticate');
+        $('#auth-toggle-prompt').text('Need an account?');
+        $('#auth-toggle-btn').text('Register');
+      }
+      lucide.createIcons();
+    }
+
+    async function initializePortalSession(user) {
+      $('#coach-user-email').text((user && user.email) ? user.email : 'Coach');
+      $('#login-overlay').addClass('hidden');
+      $('#portal-container').removeClass('hidden');
+      await Promise.all([loadCoachData(), fetchStudentRoster(false)]);
+      setupRealtimeSubscriptions();
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      if (!supabaseClient) {
+        showToast("Supabase client not initialized.", "error");
+        return;
+      }
+
+      const email = $('#auth_email').val().trim();
+      const password = $('#auth_password').val().trim();
+      const errDiv = $('#login-error');
+      const msgDiv = $('#login-message');
+      const submitBtn = $('#auth-submit-btn');
+
+      errDiv.addClass('hidden').text('');
+      msgDiv.addClass('hidden').text('');
+
+      if (!email || !password) {
+        errDiv.text('Please provide both email and password.').removeClass('hidden');
+        return;
+      }
+
+      authLoading = true;
+      submitBtn.prop('disabled', true);
+      $('#auth-btn-label').text(isRegisterMode ? 'Registering...' : 'Processing...');
+
+      try {
+        if (isRegisterMode) {
+          const { error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) throw error;
+          msgDiv.text('Registration successful! Please sign in.').removeClass('hidden');
+          toggleAuthMode();
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+
+          showToast(`Welcome back, ${data.user.email || 'Coach'}!`, 'success');
+          await initializePortalSession(data.user);
+        }
+      } catch (err) {
+        errDiv.text(err.message || 'Authentication failed. Please check credentials.').removeClass('hidden');
+      } finally {
+        authLoading = false;
+        submitBtn.prop('disabled', false);
+        $('#auth-btn-label').text(isRegisterMode ? 'Register Account' : 'Authenticate');
+        lucide.createIcons();
+      }
+    }
+
+    function teardownRealtimeSubscriptions() {
+      if (realtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      if (backgroundSyncTimer) {
+        clearInterval(backgroundSyncTimer);
+        backgroundSyncTimer = null;
+      }
+    }
+
+    async function logoutCoach() {
+      teardownRealtimeSubscriptions();
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      $('#portal-container').addClass('hidden');
+      $('#login-overlay').removeClass('hidden');
+      $('#auth_password').val('');
+      showToast('Session ended successfully.', 'info');
+    }
+
+    function sanitizeCategoryList(list) {
+      const seen = new Set();
+      const clean = [];
+      (list || []).forEach(item => {
+        if (!item) return;
+        const trimmed = String(item).trim();
+        const lower = trimmed.toLowerCase();
+        if (trimmed && !seen.has(lower)) {
+          seen.add(lower);
+          clean.push(trimmed);
+        }
+      });
+      return clean.length > 0 ? clean : DEFAULT_CATEGORIES;
+    }
+
+    function loadPersistedCategories() {
+      try {
+        const saved = localStorage.getItem('gambit_coach_categories');
+        if (saved) return sanitizeCategoryList(JSON.parse(saved));
+      } catch (e) {}
+      return DEFAULT_CATEGORIES;
+    }
+
+    function savePersistedCategories() {
+      try {
+        state.categoryList = sanitizeCategoryList(state.categoryList);
+        localStorage.setItem('gambit_coach_categories', JSON.stringify(state.categoryList));
+      } catch (e) {}
+    }
+
+    const state = {
+      allPuzzles: [],
+      rawCloudRows: [],
+      categoryList: loadPersistedCategories(),
+      dbTree: {},
+      collapsedFolders: {},
+
+      selectedDbItem: { folder: "Problembase", title: "" },
+      selectedFileContent: "",
+      selectedFileName: "",
+      contextNode: null,
+
+      // Student Roster & Studies Activity
+      rawStudents: [],
+      availableBatches: [],
+      rosterLevelFilter: 'ALL',
+      rosterDateType: 'All Time',
+      rosterSortField: 'sums_solved',
+      rosterSortAsc: false,
+      activityMode: 'all'
+    };
+
+    function switchTab(tabName) {
+      $('.tab-btn').removeClass('bg-indigo-600 border-indigo-500 text-white').addClass('bg-slate-900 border-slate-800 text-slate-400 hover:text-white');
+      $(`#tab-btn-${tabName}`).removeClass('bg-slate-900 border-slate-800 text-slate-400 hover:text-white').addClass('bg-indigo-600 border-indigo-500 text-white');
+
+      $('#tab-pgn, #tab-students').addClass('hidden');
+      $(`#tab-${tabName}`).removeClass('hidden');
+
+      if (tabName === 'students') {
+        fetchStudentRoster(true);
+      }
+    }
+
+    function setActivityMode(mode) {
+      state.activityMode = mode;
+      $('.mode-btn').removeClass('bg-indigo-600 text-white border-indigo-500 shadow').addClass('bg-slate-900 border-slate-800 text-slate-400 hover:text-white');
+      $(`#mode-btn-${mode}`).removeClass('bg-slate-900 border-slate-800 text-slate-400 hover:text-white').addClass('bg-indigo-600 text-white border-indigo-500 shadow');
+
+      if (mode === 'studies') {
+        state.rosterSortField = 'study_sums_solved';
+        state.rosterSortAsc = false;
+      } else if (mode === 'puzzles') {
+        state.rosterSortField = 'sums_solved';
+        state.rosterSortAsc = false;
+      }
+      applyRosterFilters();
+    }
+
+    function simpleHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash).toString(36);
+    }
+
+    function tokenizeMoveString(str) {
+      if (!str) return [];
+      return str
+        .replace(/\{[^}]*\}/g, '')
+        .replace(/;[^\r\n]*/g, '')
+        .replace(/\$\d+/g, '')
+        .replace(/[!?]+/g, '')
+        .split(/\s+/)
+        .filter(m => m && !/^\d+\.+$/.test(m) && !['*', '1-0', '0-1', '1/2-1/2'].includes(m))
+        .map(m => m.replace(/^\d+\.+/, '').trim())
+        .filter(m => m.length > 0 && m !== '(' && m !== ')');
+    }
+
+    function extractPgnLinesAndVariations(pgnBody) {
+      const cleanBodyWithoutComments = (pgnBody || '').replace(/\{[^}]*\}/g, '').replace(/;[^\r\n]*/g, '');
+      const altVariations = [];
+      let depth = 0;
+      let currentVar = '';
+      let mainText = '';
+
+      for (let i = 0; i < cleanBodyWithoutComments.length; i++) {
+        const char = cleanBodyWithoutComments[i];
+        if (char === '(') {
+          if (depth === 0) {
+            currentVar = '';
+          } else {
+            currentVar += char;
+          }
+          depth++;
+        } else if (char === ')') {
+          depth--;
+          if (depth === 0) {
+            const tokens = tokenizeMoveString(currentVar);
+            if (tokens.length > 0) {
+              altVariations.push(tokens);
+            }
+            currentVar = '';
+          } else if (depth > 0) {
+            currentVar += char;
+          }
+        } else {
+          if (depth === 0) {
+            mainText += char;
+          } else {
+            currentVar += char;
+          }
+        }
+      }
+
+      const mainLine = tokenizeMoveString(mainText);
+      return { mainLine, altVariations };
+    }
+
+    function parsePGN(text, defaultName = "Batch") {
+      const puzzles = [];
+      if (!text) return puzzles;
+
+      const games = text.split(/(?=\[(?:Event|FEN)\s+)/i).filter(g => g.trim().length > 0);
+      games.forEach((gameStr, idx) => {
+        const fenMatch = gameStr.match(/\[FEN\s+["']([^"']+)["']/i);
+        const eventMatch = gameStr.match(/\[Event\s+["']([^"']+)["']/i);
+        let title = eventMatch ? eventMatch[1].replace(/["']/g, '') : `${defaultName} #${idx+1}`;
+
+        const pgnBody = gameStr.replace(/\[[^\]]+\]/g, '');
+        const { mainLine, altVariations } = extractPgnLinesAndVariations(pgnBody);
+
+        if (fenMatch) {
+          let fen = fenMatch[1].trim();
+          const parts = fen.split(' ');
+          if (parts.length === 4) fen += ' 0 1';
+          else if (parts.length === 5) fen += ' 1';
+
+          const id = `p_${idx}_${simpleHash(fen)}`;
+          puzzles.push({
+            id,
+            title,
+            fen,
+            solution: mainLine,
+            alternatives: altVariations,
+            globalNumber: idx + 1
+          });
+        }
+      });
+      return puzzles;
+    }
+
+    async function loadCoachData() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient.from('puzzles').select('*').order('created_at', { ascending: true });
+        if (error) throw error;
+
+        state.rawCloudRows = data || [];
+        state.dbTree = {};
+
+        const rawCats = [...state.categoryList];
+        state.rawCloudRows.forEach(r => {
+          const c = (r.category || r.folder || 'Problembase').trim();
+          if (c) rawCats.push(c);
+        });
+        state.categoryList = sanitizeCategoryList(rawCats);
+        savePersistedCategories();
+
+        state.categoryList.forEach(cat => {
+          state.dbTree[cat] = [];
+        });
+
+        let combined = [];
+        state.rawCloudRows.forEach(row => {
+          let rawCategory = (row.category || row.folder || 'Problembase').trim();
+          const matchedCat = state.categoryList.find(c => c.toLowerCase() === rawCategory.toLowerCase()) || 'Problembase';
+          const title = (row.title || 'Untitled Collection').trim();
+          const parsed = parsePGN(row.pgn_text || row.pgn || '', title);
+
+          state.dbTree[matchedCat].push({
+            id: row.id,
+            title: title,
+            category: matchedCat,
+            pgn_text: row.pgn_text || row.pgn || '',
+            puzzles: parsed,
+            count: parsed.length
+          });
+          combined.push(...parsed);
+        });
+
+        state.allPuzzles = combined;
+        populateCategoryDropdown();
+        renderDatabaseTree($('#db-search-input').val().toLowerCase().trim());
+
+        if (!state.selectedDbItem.title) {
+          for (const cat of state.categoryList) {
+            if (state.dbTree[cat] && state.dbTree[cat].length > 0) {
+              selectDbCollection(cat, state.dbTree[cat][0].title);
+              break;
+            }
+          }
+        } else {
+          selectDbCollection(state.selectedDbItem.folder, state.selectedDbItem.title);
+        }
+      } catch (err) {
+        console.error('Error loading coach data:', err);
+      }
+    }
+
+    function populateCategoryDropdown() {
+      const select = $('#pgn-target-folder');
+      const prev = select.val();
+      select.empty();
+      state.categoryList.forEach(cat => {
+        select.append(`<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`);
+      });
+      if (prev && state.categoryList.includes(prev)) select.val(prev);
+    }
+
+    function toggleFolderCollapse(folderName, event) {
+      if (event) event.stopPropagation();
+      state.collapsedFolders[folderName] = !state.collapsedFolders[folderName];
+      renderDatabaseTree($('#db-search-input').val().toLowerCase().trim());
+    }
+
+    function renderDatabaseTree(filterText = "") {
+      const container = $('#database-tree');
+      container.empty();
+
+      let totalPuzzlesCount = state.allPuzzles.length || 0;
+      $('#db-total-count').text(`${totalPuzzlesCount} Puzzles`);
+
+      const rootCollapsed = !!state.collapsedFolders['__ROOT__'];
+
+      let html = `
+        <div class="mb-1">
+          <div class="flex items-center justify-between py-1.5 px-2 rounded-lg text-slate-200 font-bold hover:bg-slate-800/50 cursor-pointer select-none"
+               onclick="toggleFolderCollapse('__ROOT__', event)">
+            <span class="flex items-center gap-2">
+              <span class="text-slate-400 text-[10px] w-3 inline-block font-mono">${rootCollapsed ? '▶' : '▼'}</span>
+              <span class="text-amber-400">📁</span> My Databases
+            </span>
+            <span class="text-[11px] font-mono text-slate-400 font-bold">${totalPuzzlesCount}</span>
+          </div>
+          <div class="pl-3 space-y-1 mt-0.5 border-l border-slate-800/80 ml-2.5 ${rootCollapsed ? 'hidden' : ''}">
+      `;
+
+      state.categoryList.forEach(folder => {
+        const collections = state.dbTree[folder] || [];
+        const isCollapsed = !!state.collapsedFolders[folder];
+        const folderCount = collections.reduce((acc, c) => acc + (c.count || 0), 0);
+
+        if (filterText && !folder.toLowerCase().includes(filterText) && !collections.some(f => f.title.toLowerCase().includes(filterText))) {
+          return;
+        }
+
+        const safeFolder = escapeHtml(folder);
+
+        html += `
+          <div>
+            <div class="flex items-center justify-between py-1.5 px-2 rounded-lg text-slate-300 hover:bg-slate-800/70 cursor-pointer font-semibold select-none group"
+                 data-folder="${safeFolder}" onclick="toggleFolderCollapse(this.dataset.folder, event)">
+              <span class="flex items-center gap-2">
+                <span class="text-slate-400 text-[10px] w-3 inline-block font-mono hover:text-amber-400">${isCollapsed ? '▶' : '▼'}</span>
+                <span class="text-amber-300/90">📁</span>
+                <span class="group-hover:text-white">${safeFolder}</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono text-slate-400">${folderCount}</span>
+                <button data-folder="${safeFolder}" onclick="promptDeleteFolder(this.dataset.folder, event)" title="Delete Folder" class="text-slate-500 hover:text-rose-400 p-0.5 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="pl-4 space-y-0.5 mt-0.5 border-l border-slate-800/60 ml-2 text-[11.5px] ${isCollapsed ? 'hidden' : ''}">
+        `;
+
+        collections.forEach(col => {
+          if (filterText && !col.title.toLowerCase().includes(filterText)) return;
+
+          const isSelected = (state.selectedDbItem.folder === folder && state.selectedDbItem.title === col.title);
+          const safeTitle = escapeHtml(col.title);
+
+          if (isSelected) {
+            html += `
+              <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold shadow-md cursor-pointer group relative my-0.5"
+                data-folder="${safeFolder}" data-title="${safeTitle}"
+                onclick="selectDbCollection(this.dataset.folder, this.dataset.title)" oncontextmenu="openContextMenu(event, this.dataset.folder, this.dataset.title)">
+                <span class="flex items-center gap-2 truncate">
+                  <span>📄</span>
+                  <span class="truncate">${safeTitle}</span>
+                </span>
+                <button data-folder="${safeFolder}" data-title="${safeTitle}" onclick="openContextMenu(event, this.dataset.folder, this.dataset.title); event.stopPropagation();" class="text-slate-900 hover:text-white px-1 font-bold text-sm">⋮</button>
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="flex items-center justify-between px-2.5 py-1 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-white cursor-pointer group transition my-0.5"
+                data-folder="${safeFolder}" data-title="${safeTitle}"
+                onclick="selectDbCollection(this.dataset.folder, this.dataset.title)" oncontextmenu="openContextMenu(event, this.dataset.folder, this.dataset.title)">
+                <span class="flex items-center gap-2 truncate">
+                  <span class="text-slate-400 group-hover:text-amber-400">📄</span>
+                  <span class="truncate">${safeTitle}</span>
+                </span>
+                <button data-folder="${safeFolder}" data-title="${safeTitle}" onclick="openContextMenu(event, this.dataset.folder, this.dataset.title); event.stopPropagation();" class="opacity-70 group-hover:opacity-100 text-slate-400 hover:text-white px-1">⋮</button>
+              </div>
+            `;
+          }
+        });
+
+        html += `
+            </div>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+
+      container.html(html);
+      lucide.createIcons();
+    }
+
+    function filterDatabaseTree() {
+      const q = $('#db-search-input').val().toLowerCase().trim();
+      renderDatabaseTree(q);
+    }
+
+    function selectDbCollection(folder, title) {
+      state.selectedDbItem = { folder, title };
+      renderDatabaseTree($('#db-search-input').val().toLowerCase().trim());
+
+      $('#active-db-title').text(title || 'No Collection Selected');
+      $('#active-db-folder').text(folder || 'Problembase');
+
+      const previewList = $('#active-db-preview-list');
+      previewList.empty();
+
+      const col = (state.dbTree[folder] || []).find(c => c.title === title);
+
+      if (col && col.puzzles && col.puzzles.length > 0) {
+        $('#active-db-count').text(col.puzzles.length);
+        let previewHtml = '';
+        col.puzzles.slice(0, 20).forEach((p, i) => {
+          let solStr = p.solution ? p.solution.join(' ') : 'No moves';
+          if (p.alternatives && p.alternatives.length > 0) {
+            p.alternatives.forEach(alt => { solStr += ` (alt: ${alt.join(' ')})`; });
+          }
+          previewHtml += `
+            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-slate-300">
+              <span class="font-bold font-mono text-amber-400">#${i+1}</span>
+              <span class="truncate max-w-[240px]">${escapeHtml(p.title || 'Tactical Sum')}</span>
+              <span class="font-mono text-[10px] text-slate-400">${escapeHtml(solStr)}</span>
+            </div>
+          `;
+        });
+        previewList.html(previewHtml);
+      } else {
+        $('#active-db-count').text(0);
+        previewList.html('<div class="text-slate-500 text-center py-4">No puzzles loaded in this collection.</div>');
+      }
+    }
+
+    function triggerFileInput() {
+      $('#pgn-file-input').val('').click();
+    }
+
+    function handlePgnFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      state.selectedFileName = file.name;
+      const reader = new FileReader();
+
+      reader.onload = function(evt) {
+        state.selectedFileContent = evt.target.result;
+        $('#file-name-display').text(file.name);
+        $('#file-size-display').text(`${(file.size / 1024).toFixed(1)} KB`);
+        $('#file-selected-badge').removeClass('hidden').addClass('inline-flex');
+
+        if (!$('#pgn-db-title').val()) {
+          const cleanName = file.name.replace(/\.[^/.]+$/, "");
+          $('#pgn-db-title').val(cleanName);
+        }
+
+        $('#btn-upload-pgn').prop('disabled', false);
+        $('#pgn-status').text('📁 PGN File ready to import!').removeClass('text-rose-400').addClass('text-emerald-400');
+      };
+
+      reader.readAsText(file);
+    }
+
+    async function uploadSelectedPgnFile() {
+      const btn = $('#btn-upload-pgn');
+      const text = state.selectedFileContent;
+      const targetCategory = ($('#pgn-target-folder').val() || 'Problembase').trim();
+
+      let dbTitle = $('#pgn-db-title').val().trim();
+      if (!dbTitle && state.selectedFileName) {
+        dbTitle = state.selectedFileName.replace(/\.[^/.]+$/, "").trim();
+      }
+      if (!dbTitle) {
+        dbTitle = `PGN Collection (${new Date().toLocaleDateString('en-IN')})`;
+      }
+
+      const status = $('#pgn-status');
+
+      if (!text) {
+        status.text('❌ Please choose a PGN file first.').removeClass('text-emerald-400 text-amber-400').addClass('text-rose-400');
+        return;
+      }
+
+      btn.prop('disabled', true).text('Uploading PGN File...');
+      status.text('⏳ Importing file into database...').removeClass('text-rose-400 text-emerald-400').addClass('text-amber-400');
+
+      try {
+        const insertPayload = {
+          title: dbTitle,
+          pgn_text: text,
+          category: targetCategory
+        };
+
+        let { error } = await supabaseClient.from('puzzles').insert([insertPayload]);
+
+        if (error) {
+          let retry = await supabaseClient.from('puzzles').insert([{ title: dbTitle, pgn_text: text, folder: targetCategory }]);
+          if (retry.error) throw retry.error;
+        }
+
+        status.text(`✅ Saved to ${targetCategory} / ${dbTitle}!`).removeClass('text-amber-400 text-rose-400').addClass('text-emerald-400');
+        showToast(`Successfully imported ${dbTitle}`, 'success');
+
+        state.selectedFileContent = "";
+        $('#file-selected-badge').addClass('hidden');
+        $('#pgn-file-input').val('');
+        $('#pgn-db-title').val('');
+
+        await loadCoachData();
+        selectDbCollection(targetCategory, dbTitle);
+      } catch (err) {
+        console.error('Error uploading PGN file:', err);
+        status.text(`❌ Error uploading file: ${err.message || err}`).removeClass('text-amber-400 text-emerald-400').addClass('text-rose-400');
+      } finally {
+        btn.prop('disabled', false).html('<i data-lucide="upload" class="w-4 h-4"></i> Import PGN File to Database');
+        lucide.createIcons();
+      }
+    }
+
+    function clearPuzzlesFromCloud() {
+      customConfirm("Clear Cloud Database", "Are you sure you want to clear all PGN puzzles from the cloud database?", async () => {
+        try {
+          const { error } = await supabaseClient.from('puzzles').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          if (error) throw error;
+          showToast("Cloud database puzzles cleared successfully.", "success");
+          await loadCoachData();
+        } catch (err) {
+          showToast("Error clearing cloud database: " + err.message, "error");
+        }
+      });
+    }
+
+    function openContextMenu(e, folder, title) {
+      e.preventDefault();
+      e.stopPropagation();
+      state.contextNode = { folder, title };
+
+      const menu = $('#db-context-menu');
+      menu.css({ top: e.pageY + 'px', left: e.pageX + 'px' }).removeClass('hidden');
+
+      $(document).one('click', function() {
+        menu.addClass('hidden');
+      });
+    }
+
+    function promptMoveCurrentDb() {
+      if (state.selectedDbItem && state.selectedDbItem.title) {
+        moveCollection(state.selectedDbItem.folder, state.selectedDbItem.title);
+      }
+    }
+
+    function contextActionMove() {
+      $('#db-context-menu').addClass('hidden');
+      if (!state.contextNode) return;
+      moveCollection(state.contextNode.folder, state.contextNode.title);
+    }
+
+    function moveCollection(currentFolder, title) {
+      customPrompt(`Move "${title}" to category/folder:`, currentFolder, async (targetFolder) => {
+        const cleanTarget = targetFolder.trim();
+        if (!state.categoryList.includes(cleanTarget)) {
+          state.categoryList.push(cleanTarget);
+          savePersistedCategories();
+        }
+
+        try {
+          const { error } = await supabaseClient.from('puzzles').update({ category: cleanTarget }).eq('title', title);
+          if (error) {
+            await supabaseClient.from('puzzles').update({ folder: cleanTarget }).eq('title', title);
+          }
+          showToast(`Moved "${title}" to ${cleanTarget}`, "success");
+          await loadCoachData();
+          selectDbCollection(cleanTarget, title);
+        } catch (e) {
+          showToast('Error moving collection: ' + e.message, 'error');
+        }
+      });
+    }
+
+    function promptRenameCurrentDb() {
+      if (state.selectedDbItem && state.selectedDbItem.title) {
+        renameCollection(state.selectedDbItem.folder, state.selectedDbItem.title);
+      }
+    }
+
+    function renameCollection(folder, oldTitle) {
+      customPrompt("Enter new collection name:", oldTitle, async (newTitle) => {
+        const cleanNew = newTitle.trim();
+        try {
+          await supabaseClient.from('puzzles').update({ title: cleanNew }).eq('title', oldTitle);
+          showToast(`Renamed collection to ${cleanNew}`, "success");
+          await loadCoachData();
+          selectDbCollection(folder, cleanNew);
+        } catch (e) {
+          showToast('Error renaming collection: ' + e.message, 'error');
+        }
+      });
+    }
+
+    function contextActionRename() {
+      $('#db-context-menu').addClass('hidden');
+      if (!state.contextNode) return;
+      renameCollection(state.contextNode.folder, state.contextNode.title);
+    }
+
+    function downloadPgnText(filename, text) {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename.endsWith('.pgn') ? filename : `${filename}.pgn`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(`Downloaded PGN: ${filename}`, 'success');
+    }
+
+    function downloadActivePgn() {
+      const title = state.selectedDbItem.title || "database";
+      const col = (state.dbTree[state.selectedDbItem.folder] || []).find(c => c.title === title);
+
+      if (col && col.pgn_text) {
+        downloadPgnText(title, col.pgn_text);
+      } else {
+        showToast("No PGN text found for download.", "error");
+      }
+    }
+
+    function contextActionDownload() {
+      $('#db-context-menu').addClass('hidden');
+      downloadActivePgn();
+    }
+
+    function contextActionDelete() {
+      $('#db-context-menu').addClass('hidden');
+      deleteActivePgnCollection();
+    }
+
+    function deleteActivePgnCollection() {
+      const node = state.contextNode || state.selectedDbItem;
+      if (!node || !node.title) return;
+
+      customConfirm("Delete Database Collection", `Are you sure you want to delete "${node.title}" from ${node.folder}?`, async () => {
+        try {
+          await supabaseClient.from('puzzles').delete().eq('title', node.title);
+          showToast(`Deleted "${node.title}"`, "success");
+          state.selectedDbItem = { folder: "Problembase", title: "" };
+          await loadCoachData();
+        } catch (e) {
+          showToast('Error deleting collection: ' + e.message, 'error');
+        }
+      });
+    }
+
+    function promptCreateFolder() {
+      customPrompt("Enter new Folder name:", "", (name) => {
+        const folderName = name.trim();
+        if (!state.categoryList.includes(folderName)) {
+          state.categoryList.push(folderName);
+          savePersistedCategories();
+          populateCategoryDropdown();
+          renderDatabaseTree();
+          showToast(`Folder "${folderName}" created!`, "success");
+        }
+      });
+    }
+
+    function promptDeleteFolder(folderName, event) {
+      if (event) event.stopPropagation();
+      const collections = state.dbTree[folderName] || [];
+      customConfirm("Delete Folder", `Delete folder "${folderName}" and its ${collections.length} collection(s)?`, async () => {
+        try {
+          if (collections.length > 0) {
+            await supabaseClient.from('puzzles').delete().ilike('category', folderName);
+          }
+          state.categoryList = state.categoryList.filter(c => c.toLowerCase() !== folderName.toLowerCase());
+          savePersistedCategories();
+          await loadCoachData();
+          showToast(`Folder "${folderName}" removed`, "success");
+        } catch (e) {
+          showToast('Error deleting folder: ' + e.message, 'error');
+        }
+      });
+    }
+
+    // =========================================================
+    // WHATSAPP PERFORMANCE REPORT SENDER
+    // =========================================================
+    function formatWhatsAppPhone(rawPhone) {
+      if (!rawPhone) return '';
+      let digits = String(rawPhone).replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 11 && digits.startsWith('0')) {
+        digits = digits.slice(1);
+      }
+      if (digits.length === 10) {
+        digits = '91' + digits;
+      }
+      return digits;
+    }
+
+    function sendWhatsAppPerformance(studentId) {
+      const st = state.rawStudents.find(s => s.id === studentId || s.display_id === studentId);
+      if (!st) {
+        showToast('Student record not found.', 'error');
+        return;
+      }
+
+      const studiesText = st.studies_total_started > 0
+        ? `${st.studies_completed} Completed (${st.latest_study_title}: ${st.latest_study_solved}/${st.latest_study_total})`
+        : `0 Topics`;
+
+      const lastActiveText = state.activityMode === 'studies'
+        ? (st.last_study_date ? st.last_study_display : (st.last_active_date ? st.last_active_display : 'Not Active Yet'))
+        : (st.last_active_date ? st.last_active_display : 'Not Active Yet');
+
+      const parentGreeting = st.parent_name
+        ? `Dear ${st.parent_name} (Parent of ${st.display_name}),`
+        : `Dear Parent of ${st.display_name},`;
+
+      const messageLines = [
+        parentGreeting,
+        `This is a performance update from Gambit Chess Academy.`,
+        ``,
+        `📊 *Student Performance Stats:*`,
+        `👤 *${st.display_name}* (${st.batch}${st.level ? ` • ${st.level}` : ''})`,
+        `* 🧩 Sums Solved: ${st.sums_solved}`,
+        `* 📖 Studies Done: ${studiesText}`,
+        `* 🏆 Batches Done: ${st.batches_completed}`,
+        `* 🔥 Current Streak: ${st.streak}`,
+        `* 🔐 Login Count: ${st.total_logins}`,
+        `* 🕒 Last Active: ${lastActiveText}`,
+        ``,
+        `Keep encouraging regular practice! Thank you! ♟️`
+      ];
+
+      const fullMessage = messageLines.join('\n');
+      const phone = formatWhatsAppPhone(st.parent_phone || st.emergency_phone);
+      const waUrl = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(fullMessage)}`
+        : `https://wa.me/?text=${encodeURIComponent(fullMessage)}`;
+
+      if (!phone) {
+        showToast(`No parent phone saved for ${st.display_name} — opening WhatsApp to choose contact.`, 'info');
+      } else {
+        showToast(`Opening WhatsApp for ${st.display_name}'s parent...`, 'success');
+      }
+
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // =========================================================
+    // STUDENT ROSTER, LIVE BATCH FILTER & REALTIME ANALYTICS
+    // =========================================================
+
+    function handleDateTypeChange() {
+      const type = $('#roster-date-type').val();
+      const container = $('#roster-date-inputs');
+      state.rosterDateType = type;
+
+      const todayStr = getTodayLocalStr();
+      const monthStr = todayStr.slice(0, 7);
+      const yearStr = todayStr.slice(0, 4);
+      const thirtyDaysAgo = getLocalDateStr(Date.now() - 30 * 86400000);
+
+      if (type === 'Date') {
+        container.html(`<input type="date" id="roster-single-date" onchange="applyRosterFilters()" value="${todayStr}" class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl px-2.5 py-2 focus:ring-1 focus:ring-amber-500 outline-none">`);
+      } else if (type === 'Month') {
+        container.html(`<input type="month" id="roster-month-date" onchange="applyRosterFilters()" value="${monthStr}" class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl px-2.5 py-2 focus:ring-1 focus:ring-amber-500 outline-none">`);
+      } else if (type === 'Year') {
+        container.html(`<input type="number" min="2020" max="2035" id="roster-year-date" onchange="applyRosterFilters()" oninput="applyRosterFilters()" value="${yearStr}" class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl px-2.5 py-2 focus:ring-1 focus:ring-amber-500 outline-none">`);
+      } else if (type === 'Date Range') {
+        container.html(`<div class="flex gap-1"><input type="date" id="roster-start-date" onchange="applyRosterFilters()" value="${thirtyDaysAgo}" class="w-1/2 bg-slate-900 border border-slate-800 text-[10px] text-slate-200 rounded-xl px-1.5 py-2 outline-none"><input type="date" id="roster-end-date" onchange="applyRosterFilters()" value="${todayStr}" class="w-1/2 bg-slate-900 border border-slate-800 text-[10px] text-slate-200 rounded-xl px-1.5 py-2 outline-none"></div>`);
+      } else {
+        container.html('<div class="w-full bg-slate-900 border border-slate-800 text-xs text-slate-500 rounded-xl px-3 py-2.5 font-mono">All Time History</div>');
+      }
+      applyRosterFilters();
+    }
+
+    function setRosterLevelFilter(lvl) {
+      state.rosterLevelFilter = lvl;
+      $('.roster-lvl-btn').removeClass('bg-amber-500 text-slate-950 border-amber-400 shadow').addClass('bg-slate-900 border-slate-800 text-slate-400 hover:text-white');
+      $(`#lvl-btn-${lvl}`).removeClass('bg-slate-900 border-slate-800 text-slate-400 hover:text-white').addClass('bg-amber-500 text-slate-950 border-amber-400 shadow');
+      applyRosterFilters();
+    }
+
+    function resetStudentFilters() {
+      $('#roster-search-input').val('');
+      $('#roster-batch-select').val('ALL');
+      $('#roster-date-type').val('All Time');
+      setRosterLevelFilter('ALL');
+      setActivityMode('all');
+      handleDateTypeChange();
+      showToast("Roster filters reset", "info");
+    }
+
+    function toggleRosterSort(field) {
+      if (state.rosterSortField === field) {
+        state.rosterSortAsc = !state.rosterSortAsc;
+      } else {
+        state.rosterSortField = field;
+        state.rosterSortAsc = false;
+      }
+      applyRosterFilters();
+    }
+
+    function updateBatchDropdownOptions(batchNamesList) {
+      const select = $('#roster-batch-select');
+      const currentVal = select.val() || 'ALL';
+
+      const uniqueMap = new Map();
+      (batchNamesList || []).forEach(b => {
+        const clean = String(b || '').trim();
+        if (!clean || clean === 'ALL') return;
+        const key = clean.toLowerCase();
+        if (!uniqueMap.has(key)) uniqueMap.set(key, clean);
+      });
+
+      const sortedBatches = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b));
+      state.availableBatches = sortedBatches;
+
+      let optionsHtml = '<option value="ALL">All Batches</option>';
+      sortedBatches.forEach(batchName => {
+        optionsHtml += `<option value="${escapeHtml(batchName)}">${escapeHtml(batchName)}</option>`;
+      });
+      select.html(optionsHtml);
+
+      if (currentVal && currentVal !== 'ALL') {
+        const matched = sortedBatches.find(b => b.toLowerCase() === currentVal.toLowerCase());
+        if (matched) {
+          select.val(matched);
+        } else {
+          select.append(`<option value="${escapeHtml(currentVal)}">${escapeHtml(currentVal)}</option>`);
+          select.val(currentVal);
+        }
+      } else {
+        select.val('ALL');
+      }
+    }
+
+    async function fetchStudentRoster(isBackground = false) {
+      const tbody = $('#student-table-body');
+      if (!isBackground) {
+        tbody.html('<tr><td colspan="10" class="py-8 text-center text-slate-500">Fetching live students, batches &amp; activity from Supabase...</td></tr>');
+      }
+
+      try {
+        if (!supabaseClient) throw new Error("Supabase client unavailable");
+
+        const [staffAccessRes, studentsRes, activityRes, studyRes, batchesRes] = await Promise.all([
+          supabaseClient.rpc('portal_is_staff'),
+          supabaseClient.from('students').select('*'),
+          supabaseClient.from('student_activity_summary').select('*'),
+          supabaseClient.from('student_study_activity').select('*').order('last_studied_at', { ascending: false }),
+          supabaseClient.from('batches').select('*')
+        ]);
+
+        if (staffAccessRes.error) {
+          throw new Error(`Unable to verify Coach Portal access: ${staffAccessRes.error.message}`);
+        }
+        if (staffAccessRes.data !== true) {
+          throw new Error('This account is not registered as Coach Portal staff.');
+        }
+
+        const queryErrors = [
+          ['students', studentsRes],
+          ['student_activity_summary', activityRes],
+          ['student_study_activity', studyRes],
+          ['batches', batchesRes]
+        ].find(([, result]) => result.error);
+        if (queryErrors) {
+          throw new Error(`Unable to load ${queryErrors[0]}: ${queryErrors[1].error.message}`);
+        }
+
+        if (![studentsRes.data, activityRes.data, studyRes.data, batchesRes.data].every(Array.isArray)) {
+          throw new Error('Supabase returned an invalid student analytics response.');
+        }
+
+        const students = studentsRes.data;
+        const activityRows = activityRes.data;
+        const studyRows = studyRes.data;
+        const batchRows = batchesRes.data;
+
+        const batchByIdMap = {};
+        const liveBatchNames = [];
+        batchRows.forEach(b => {
+          const bName = (b.name || b.batch_name || b.title || '').trim();
+          if (bName) {
+            liveBatchNames.push(bName);
+            if (b.id != null) batchByIdMap[String(b.id).trim()] = bName;
+          }
+        });
+
+        const activityMap = {};
+        activityRows.forEach(act => {
+          if (act.student_id == null) return;
+          const sid = String(act.student_id).trim();
+          activityMap[sid] = act;
+        });
+
+        const studyMap = {};
+        studyRows.forEach(row => {
+          if (row.student_id == null) return;
+          const sid = String(row.student_id).trim();
+          if (!studyMap[sid]) {
+            studyMap[sid] = {
+              list: [],
+              completed_count: 0,
+              in_progress_count: 0,
+              total_sums_solved: 0,
+              latest: null
+            };
+          }
+          studyMap[sid].list.push(row);
+          const totalChap = parseInt(row.total_chapters) || 0;
+          const doneChap = parseInt(row.chapters_completed) || 0;
+          const isDone = (row.status || '').toLowerCase() === 'completed' || (totalChap > 0 && doneChap >= totalChap);
+          if (isDone) {
+            studyMap[sid].completed_count++;
+          } else {
+            studyMap[sid].in_progress_count++;
+          }
+          studyMap[sid].total_sums_solved += doneChap;
+          if (!studyMap[sid].latest) {
+            studyMap[sid].latest = row;
+          }
+        });
+
+        const combined = [];
+        const seenStudentIds = new Set();
+
+        function buildStudentRecord(sid, profile, act, stInfo) {
+          const safeProfile = profile || {};
+          const safeAct = act || {};
+          const safeStudy = stInfo || { list: [], completed_count: 0, in_progress_count: 0, total_sums_solved: 0, latest: null };
+
+          const firstName = (safeProfile.f_name || safeProfile.first_name || '').trim();
+          const lastName = (safeProfile.l_name || safeProfile.last_name || '').trim();
+          const fallbackName = (safeProfile.name || safeProfile.full_name || safeProfile.student_name || '').trim();
+          let displayName = '';
+          if (firstName || lastName) {
+            displayName = `${firstName} ${lastName}`.trim();
+          } else if (fallbackName) {
+            displayName = fallbackName;
+          } else {
+            displayName = sid;
+          }
+
+          let batchVal = (safeProfile.batch || safeProfile.batch_name || '').trim();
+          if (!batchVal && safeProfile.batch_id != null) {
+            batchVal = batchByIdMap[String(safeProfile.batch_id).trim()] || String(safeProfile.batch_id).trim();
+          }
+          if (!batchVal) batchVal = 'Unassigned';
+          if (batchVal !== 'Unassigned') {
+            liveBatchNames.push(batchVal);
+          }
+
+          const sums = parseInt(safeAct.sums_solved) || 0;
+          const levelVal = (safeProfile.category || safeProfile.level || safeProfile.skill_level || safeProfile.batch_level || '').trim()
+            || (sums > 200 ? 'Advanced' : sums > 80 ? 'Intermediate' : 'Beginners');
+
+          const latestStudy = safeStudy.latest;
+          const rawLastActive = safeAct.last_active_at || (latestStudy && latestStudy.last_studied_at) || safeProfile.last_active_at || safeProfile.updated_at || safeProfile.created_at || null;
+          const rawLastStudy = (latestStudy && latestStudy.last_studied_at) || null;
+
+          const activeFormatted = formatIndianDateTimeParts(rawLastActive);
+          const studyFormatted = formatIndianDateTimeParts(rawLastStudy);
+
+          const ratingRaw = safeAct.chess_rating ?? safeProfile.chess_rating ?? safeProfile.fide_rating ?? safeProfile.rating ?? null;
+          const ratingNum = ratingRaw != null && ratingRaw !== '' ? parseInt(ratingRaw, 10) : 0;
+
+          return {
+            id: sid,
+            display_id: String(safeProfile.student_id || safeProfile.id || sid).trim(),
+            display_name: displayName,
+            parent_name: (safeProfile.parent_name || '').trim(),
+            parent_phone: (safeProfile.parent_phone || '').trim(),
+            emergency_phone: (safeProfile.emergency_phone || '').trim(),
+            email: (safeProfile.email || '').trim(),
+            batch: batchVal,
+            level: levelVal,
+            sums_solved: sums,
+            studies_completed: safeStudy.completed_count,
+            studies_in_progress: safeStudy.in_progress_count,
+            studies_total_started: safeStudy.list.length,
+            study_sums_solved: safeStudy.total_sums_solved,
+            latest_study_title: latestStudy ? (latestStudy.study_title || 'Study') : 'None',
+            latest_study_solved: latestStudy ? (parseInt(latestStudy.chapters_completed) || 0) : 0,
+            latest_study_total: latestStudy ? (parseInt(latestStudy.total_chapters) || 1) : 0,
+            latest_study_status: latestStudy ? (latestStudy.status || 'In Progress') : 'Not Started',
+            last_study_date: getLocalDateStr(rawLastStudy),
+            last_study_date_part: studyFormatted.datePart,
+            last_study_time_part: studyFormatted.timePart,
+            last_study_display: studyFormatted.full,
+            batches_completed: parseInt(safeAct.batches_completed) || 0,
+            streak: parseInt(safeAct.current_streak) || 0,
+            rating: isNaN(ratingNum) ? 0 : ratingNum,
+            total_logins: parseInt(safeAct.total_logins) || 0,
+            last_active_date: getLocalDateStr(rawLastActive),
+            last_active_date_part: activeFormatted.datePart,
+            last_active_time_part: activeFormatted.timePart,
+            last_active_display: activeFormatted.full,
+            has_activity: !!(safeAct.last_active_at || safeStudy.list.length > 0 || sums > 0 || (parseInt(safeAct.total_logins) || 0) > 0)
+          };
+        }
+
+        // 1. Start from ALL students in `students` table
+        students.forEach(profile => {
+          const primaryId = profile.id != null ? String(profile.id).trim() : '';
+          const altId = profile.student_id != null ? String(profile.student_id).trim() : '';
+          const sid = primaryId || altId;
+          if (!sid) return;
+
+          if (primaryId) seenStudentIds.add(primaryId);
+          if (altId) seenStudentIds.add(altId);
+
+          const act = activityMap[primaryId] || activityMap[altId] || null;
+          const stInfo = studyMap[primaryId] || studyMap[altId] || null;
+
+          combined.push(buildStudentRecord(sid, profile, act, stInfo));
+        });
+
+        // 2. Include orphan activity rows
+        activityRows.forEach(act => {
+          const sid = act.student_id != null ? String(act.student_id).trim() : '';
+          if (!sid || seenStudentIds.has(sid)) return;
+          seenStudentIds.add(sid);
+          combined.push(buildStudentRecord(sid, null, act, studyMap[sid] || null));
+        });
+
+        // 3. Include orphan study activity rows
+        Object.keys(studyMap).forEach(sid => {
+          if (!sid || seenStudentIds.has(sid)) return;
+          seenStudentIds.add(sid);
+          combined.push(buildStudentRecord(sid, null, null, studyMap[sid]));
+        });
+
+        state.rawStudents = combined;
+        updateBatchDropdownOptions(liveBatchNames);
+        applyRosterFilters();
+
+        const nowTime = formatTime12Hr(new Date());
+        $('#last-synced-label').text(`Synced at ${nowTime}`);
+
+      } catch (err) {
+        console.error('Error fetching Supabase student roster:', err);
+        const message = err instanceof Error ? err.message : String(err);
+        if (isBackground) {
+          $('#last-synced-label').text(`Sync failed: ${message}`);
+          return;
+        }
+
+        tbody.html(`<tr><td colspan="10" class="py-8 text-center text-red-300">Unable to load student analytics: ${escapeHtml(message)}</td></tr>`);
+        showToast(`Error fetching student data: ${message}`, 'error');
+      }
+    }
+
+    function applyRosterFilters() {
+      const searchQ = ($('#roster-search-input').val() || '').toLowerCase().trim();
+      const selectedBatch = $('#roster-batch-select').val() || 'ALL';
+      const dateType = state.rosterDateType;
+      const mode = state.activityMode;
+
+      let list = [...state.rawStudents];
+
+      if (searchQ) {
+        list = list.filter(s => {
+          return (
+            s.display_name.toLowerCase().includes(searchQ) ||
+            s.display_id.toLowerCase().includes(searchQ) ||
+            s.id.toLowerCase().includes(searchQ) ||
+            s.parent_name.toLowerCase().includes(searchQ) ||
+            s.email.toLowerCase().includes(searchQ) ||
+            s.batch.toLowerCase().includes(searchQ)
+          );
+        });
+      }
+
+      if (selectedBatch !== 'ALL') {
+        const targetBatchLower = selectedBatch.trim().toLowerCase();
+        list = list.filter(s => {
+          const sBatchLower = (s.batch || '').trim().toLowerCase();
+          const sLevelLower = (s.level || '').trim().toLowerCase();
+          if (['beginners', 'intermediate', 'advanced'].includes(targetBatchLower)) {
+            return sLevelLower === targetBatchLower || sBatchLower.includes(targetBatchLower);
+          }
+          return sBatchLower === targetBatchLower;
+        });
+      }
+
+      if (state.rosterLevelFilter !== 'ALL') {
+        const targetLvl = state.rosterLevelFilter.toLowerCase();
+        list = list.filter(s => (s.level || '').toLowerCase() === targetLvl);
+      }
+
+      if (dateType === 'Date') {
+        const targetDate = $('#roster-single-date').val();
+        if (targetDate) {
+          list = list.filter(s => (mode === 'studies' ? s.last_study_date : s.last_active_date) === targetDate);
+        }
+      } else if (dateType === 'Month') {
+        const targetMonth = $('#roster-month-date').val();
+        if (targetMonth) {
+          list = list.filter(s => ((mode === 'studies' ? s.last_study_date : s.last_active_date) || '').startsWith(targetMonth));
+        }
+      } else if (dateType === 'Year') {
+        const targetYear = ($('#roster-year-date').val() || '').trim();
+        if (targetYear) {
+          list = list.filter(s => ((mode === 'studies' ? s.last_study_date : s.last_active_date) || '').startsWith(targetYear));
+        }
+      } else if (dateType === 'Date Range') {
+        const start = $('#roster-start-date').val();
+        const end = $('#roster-end-date').val();
+        if (start && end) {
+          list = list.filter(s => {
+            const dt = mode === 'studies' ? s.last_study_date : s.last_active_date;
+            return dt && dt >= start && dt <= end;
+          });
+        }
+      }
+
+      list.sort((a, b) => {
+        let valA = a[state.rosterSortField];
+        let valB = b[state.rosterSortField];
+
+        if (valA == null) valA = 0;
+        if (valB == null) valB = 0;
+
+        if (typeof valA === 'string' && typeof valB === 'string') {
+          return state.rosterSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        return state.rosterSortAsc ? (valA - valB) : (valB - valA);
+      });
+
+      $('#active-students-badge').html(`
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>${list.length} Active</span>
+      `);
+
+      renderRosterTable(list);
+    }
+
+    function getSortArrow(field) {
+      if (state.rosterSortField === field) {
+        return `<span class="text-amber-400 font-bold">${state.rosterSortAsc ? '▲' : '▼'}</span>`;
+      }
+      return `<span class="text-slate-500 font-bold">↕</span>`;
+    }
+
+    function renderRosterTable(students) {
+      const thead = $('#roster-table-headers');
+      const tbody = $('#student-table-body');
+      tbody.empty();
+
+      if (state.activityMode === 'studies') {
+        thead.html(`
+          <th class="py-3.5 px-4">Student ID &amp; Name</th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('study_sums_solved')">
+            <div class="flex items-center gap-1">
+              <span>Active Study &amp; Solved</span>
+              ${getSortArrow('study_sums_solved')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4">Study Status</th>
+          <th class="py-3.5 px-4">Batch / Level</th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('studies_completed')">
+            <div class="flex items-center gap-1">
+              <span>Mastered Topics</span>
+              ${getSortArrow('studies_completed')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('streak')">
+            <div class="flex items-center gap-1">
+              <span>Current Streak</span>
+              ${getSortArrow('streak')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('rating')">
+            <div class="flex items-center gap-1">
+              <span>Chess Rating</span>
+              ${getSortArrow('rating')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4">Last Studied</th>
+          <th class="py-3.5 px-4 text-right">Actions</th>
+        `);
+      } else {
+        thead.html(`
+          <th class="py-3.5 px-4">Student ID &amp; Name</th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('sums_solved')">
+            <div class="flex items-center gap-1">
+              <span>Sums Solved</span>
+              ${getSortArrow('sums_solved')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('studies_completed')">
+            <div class="flex items-center gap-1">
+              <span>Studies Done</span>
+              ${getSortArrow('studies_completed')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4">Batch / Level</th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('batches_completed')">
+            <div class="flex items-center gap-1">
+              <span>Batches Done</span>
+              ${getSortArrow('batches_completed')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('streak')">
+            <div class="flex items-center gap-1">
+              <span>Current Streak</span>
+              ${getSortArrow('streak')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('rating')">
+            <div class="flex items-center gap-1">
+              <span>Chess Rating</span>
+              ${getSortArrow('rating')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('total_logins')">
+            <div class="flex items-center gap-1">
+              <span>Logins</span>
+              ${getSortArrow('total_logins')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 cursor-pointer hover:text-amber-400 select-none" onclick="toggleRosterSort('last_active_date')">
+            <div class="flex items-center gap-1">
+              <span>Last Active</span>
+              ${getSortArrow('last_active_date')}
+            </div>
+          </th>
+          <th class="py-3.5 px-4 text-right">Actions</th>
+        `);
+      }
+
+      if (students.length === 0) {
+        const colSpan = state.activityMode === 'studies' ? 9 : 10;
+        tbody.html(`<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-500">No students match the selected filters.</td></tr>`);
+        return;
+      }
+
+      let html = '';
+      students.forEach((st) => {
+        const initial = (st.display_name ? st.display_name.charAt(0) : 'S').toUpperCase();
+        const safeSid = escapeHtml(st.id);
+
+        let levelColor = 'bg-slate-800 text-slate-300 border-slate-700';
+        const lvlLower = (st.level || '').toLowerCase();
+        if (lvlLower === 'beginners') levelColor = 'bg-sky-500/10 text-sky-400 border-sky-500/30';
+        if (lvlLower === 'intermediate') levelColor = 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+        if (lvlLower === 'advanced') levelColor = 'bg-purple-500/10 text-purple-400 border-purple-500/30';
+
+        const ratingBadge = st.rating > 0
+          ? `<span class="px-2 py-1 rounded-lg bg-amber-400/10 border border-amber-400/30 font-mono text-amber-300 font-bold text-xs">${st.rating}</span>`
+          : `<span class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono text-slate-400 text-[11px]">Unrated</span>`;
+
+        const whatsappBtnHtml = `
+          <button data-sid="${safeSid}" onclick="sendWhatsAppPerformance(this.dataset.sid)"
+            title="${st.parent_phone ? 'Send performance stats to ' + escapeHtml(st.parent_phone) : 'Send performance stats via WhatsApp'}"
+            class="bg-[#16c656] hover:bg-[#12b34d] text-white font-bold px-3.5 py-1.5 rounded-full text-xs shadow-md shadow-emerald-950/50 inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap">
+            ${WHATSAPP_ICON_SVG}
+            <span>WhatsApp</span>
+          </button>
+        `;
+
+        if (state.activityMode === 'studies') {
+          let studyProgressDisplay = '<span class="text-slate-500 text-xs font-mono">No studies started</span>';
+          let studyStatusBadge = '<span class="text-slate-500 text-[10px] font-mono">Not Started</span>';
+
+          if (st.studies_total_started > 0) {
+            studyProgressDisplay = `
+              <div>
+                <div class="font-bold text-slate-100 text-xs truncate max-w-[210px]">${escapeHtml(st.latest_study_title)}</div>
+                <div class="text-[11px] font-mono font-bold text-amber-400 mt-0.5">${st.latest_study_solved} / ${st.latest_study_total} Solved</div>
+              </div>
+            `;
+            const isDone = (st.latest_study_status || '').toLowerCase() === 'completed';
+            studyStatusBadge = `
+              <span class="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold border ${isDone ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-400/20 text-amber-300 border-amber-400/30'}">
+                ${escapeHtml(st.latest_study_status)}
+              </span>
+            `;
+          }
+
+          const studyDateHtml = st.last_study_date
+            ? `<div class="font-mono font-semibold text-emerald-300 text-[11px] whitespace-nowrap">${escapeHtml(st.last_study_date_part)}</div>
+               <div class="font-mono text-slate-400 text-[10px] whitespace-nowrap">${escapeHtml(st.last_study_time_part)}</div>`
+            : `<span class="font-mono text-slate-500 text-[11px]">Never</span>`;
+
+          html += `
+            <tr class="border-b border-slate-800/80 hover:bg-slate-800/40 transition">
+              <td class="py-3.5 px-4 font-bold text-white flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-500/50 text-indigo-300 font-bold flex items-center justify-center text-xs shrink-0 shadow">
+                  ${escapeHtml(initial)}
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5 font-bold text-slate-100 text-xs">
+                    <span class="w-2 h-2 rounded-full ${st.studies_total_started > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}" title="Studies Activity"></span>
+                    <span>${escapeHtml(st.display_name)}</span>
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-500">${escapeHtml(st.display_id)}</div>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-4">${studyProgressDisplay}</td>
+              <td class="py-3.5 px-4">${studyStatusBadge}</td>
+
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-slate-200 text-xs truncate max-w-[160px]" title="${escapeHtml(st.batch)}">${escapeHtml(st.batch)}</div>
+                <span class="inline-block mt-0.5 text-[9px] px-2 py-0.2 rounded-md border font-mono font-bold ${levelColor}">
+                  ${escapeHtml(st.level || 'Standard')}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-4">
+                <span class="font-mono font-bold text-indigo-300 text-sm">📖 ${st.studies_completed}</span>
+                <span class="text-[10px] text-slate-500 font-mono">(${st.studies_total_started} started)</span>
+              </td>
+
+              <td class="py-3.5 px-4 font-mono text-amber-400 font-bold">🔥 ${st.streak}</td>
+              <td class="py-3.5 px-4">${ratingBadge}</td>
+              <td class="py-3.5 px-4">${studyDateHtml}</td>
+              <td class="py-3.5 px-4 text-right">${whatsappBtnHtml}</td>
+            </tr>
+          `;
+        } else {
+          let studiesCol = '<span class="text-slate-500 text-[11px] font-mono">0 Topics</span>';
+          if (st.studies_total_started > 0) {
+            studiesCol = `
+              <div class="flex flex-col">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono font-bold text-indigo-300 text-sm">📖 ${st.studies_completed}</span>
+                  <span class="text-[10px] text-amber-400 font-mono font-bold">(${st.latest_study_solved}/${st.latest_study_total})</span>
+                </div>
+                <div class="text-[10px] text-slate-400 truncate max-w-[140px] font-mono" title="${escapeHtml(st.latest_study_title)}">${escapeHtml(st.latest_study_title)}</div>
+              </div>
+            `;
+          }
+
+          const activeDateHtml = st.last_active_date
+            ? `<div class="font-mono font-semibold text-emerald-300 text-[11px] whitespace-nowrap">${escapeHtml(st.last_active_date_part)}</div>
+               <div class="font-mono text-slate-400 text-[10px] whitespace-nowrap">${escapeHtml(st.last_active_time_part)}</div>`
+            : `<span class="font-mono text-slate-500 text-[11px]">Never</span>`;
+
+          html += `
+            <tr class="border-b border-slate-800/80 hover:bg-slate-800/40 transition">
+              <td class="py-3.5 px-4 font-bold text-white flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-500/50 text-indigo-300 font-bold flex items-center justify-center text-xs shrink-0 shadow">
+                  ${escapeHtml(initial)}
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5 font-bold text-slate-100 text-xs">
+                    <span class="w-2 h-2 rounded-full ${st.has_activity ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}" title="${st.has_activity ? 'Active in Supabase' : 'New / No Activity Yet'}"></span>
+                    <span>${escapeHtml(st.display_name)}</span>
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-500">${escapeHtml(st.display_id)}</div>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-4 font-mono font-bold text-base text-emerald-400 bg-emerald-500/5">
+                ${st.sums_solved}
+              </td>
+
+              <td class="py-3.5 px-4">${studiesCol}</td>
+
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-slate-200 text-xs truncate max-w-[180px]" title="${escapeHtml(st.batch)}">${escapeHtml(st.batch)}</div>
+                <span class="inline-block mt-0.5 text-[9px] px-2 py-0.2 rounded-md border font-mono font-bold ${levelColor}">
+                  ${escapeHtml(st.level || 'Standard')}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-4 font-mono text-slate-300 font-semibold">${st.batches_completed}</td>
+              <td class="py-3.5 px-4 font-mono text-amber-400 font-bold">🔥 ${st.streak}</td>
+              <td class="py-3.5 px-4">${ratingBadge}</td>
+              <td class="py-3.5 px-4 font-mono text-slate-400">${st.total_logins}</td>
+              <td class="py-3.5 px-4">${activeDateHtml}</td>
+              <td class="py-3.5 px-4 text-right">${whatsappBtnHtml}</td>
+            </tr>
+          `;
+        }
+      });
+
+      tbody.html(html);
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // SUPABASE REALTIME SUBSCRIPTIONS + BACKGROUND SYNC
+    // =========================================================
+    function scheduleRosterRefresh(reason) {
+      if (rosterDebounceTimer) clearTimeout(rosterDebounceTimer);
+      rosterDebounceTimer = setTimeout(() => {
+        fetchStudentRoster(true);
+        if (reason) {
+          $('#realtime-status-text').text(`⚡ Live: ${reason}`);
+          setTimeout(() => {
+            $('#realtime-status-text').text('⚡ Supabase Realtime');
+          }, 2500);
+        }
+      }, 250);
+    }
+
+    function schedulePgnRefresh() {
+      if (pgnDebounceTimer) clearTimeout(pgnDebounceTimer);
+      pgnDebounceTimer = setTimeout(() => {
+        loadCoachData();
+      }, 300);
+    }
+
+    function setupRealtimeSubscriptions() {
+      if (!supabaseClient) return;
+      teardownRealtimeSubscriptions();
+
+      realtimeChannel = supabaseClient
+        .channel('coach-portal-live-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, (payload) => {
+          scheduleRosterRefresh(`Student ${payload.eventType}`);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'batches' }, (payload) => {
+          scheduleRosterRefresh(`Batch ${payload.eventType}`);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'student_activity_summary' }, (payload) => {
+          scheduleRosterRefresh(`Activity ${payload.eventType}`);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'student_study_activity' }, (payload) => {
+          scheduleRosterRefresh(`Study ${payload.eventType}`);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'puzzles' }, () => {
+          schedulePgnRefresh();
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            $('#realtime-status-text').text('⚡ Supabase Realtime');
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            $('#realtime-status-text').text('⚡ Live Polling Sync');
+          }
+        });
+
+      backgroundSyncTimer = setInterval(() => {
+        if (!document.hidden && !$('#portal-container').hasClass('hidden')) {
+          fetchStudentRoster(true);
+        }
+      }, 15000);
+    }
+
+    $(document).ready(async () => {
+      lucide.createIcons();
+      populateCategoryDropdown();
+      handleDateTypeChange();
+
+      if (supabaseClient) {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session && session.user) {
+          await initializePortalSession(session.user);
+        }
+
+        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+          if (event === 'SIGNED_IN' && session && session.user) {
+            if ($('#portal-container').hasClass('hidden')) {
+              await initializePortalSession(session.user);
+            }
+          } else if (event === 'SIGNED_OUT') {
+            teardownRealtimeSubscriptions();
+            $('#portal-container').addClass('hidden');
+            $('#login-overlay').removeClass('hidden');
+          }
+        });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !$('#portal-container').hasClass('hidden')) {
+          fetchStudentRoster(true);
+        }
+      });
+
+      const dropZone = document.getElementById('pgn-drop-zone');
+      if (dropZone) {
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+          dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+          dropZone.addEventListener(eventName, () => {
+            dropZone.classList.add('border-amber-500', 'bg-slate-900');
+          }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+          dropZone.addEventListener(eventName, () => {
+            dropZone.classList.remove('border-amber-500', 'bg-slate-900');
+          }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+          const dt = e.dataTransfer;
+          const files = dt.files;
+          if (files && files.length > 0) {
+            document.getElementById('pgn-file-input').files = files;
+            handlePgnFileSelect({ target: { files: files } });
+          }
+        }, false);
+      }
+
+      renderDatabaseTree();
+    });
+  </script>
+</body>
+</html>

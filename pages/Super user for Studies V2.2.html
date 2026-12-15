@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #050811; color: #f8fafc;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Curriculum Studies (Super User) - Gambit Chess Academy</title>
+
+  <!-- Instant Dark Canvas Guard -->
+  <style>
+    :root, html, body {
+      background-color: #050811 !important;
+      background: #050811 !important;
+      color: #f8fafc !important;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .hidden { display: none !important; }
+  </style>
+
+  <!-- Preconnect External Fonts & CDNs -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="preconnect" href="https://jchcpqbekeimcdpjlmvi.supabase.co" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" />
+
+  <!-- Core Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body { font-family: 'Outfit', sans-serif; background-color: #050811; color: #f8fafc; }
+
+    .white-1e1d7 { background-color: #e2e8f0 !important; color: #334155; }
+    .black-3c85d { background-color: #475569 !important; color: #e2e8f0; }
+
+    /* Touch & Click Target Optimization */
+    .square-55d63, .piece-417db {
+      cursor: pointer !important;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .highlight-selected { background-color: rgba(59, 130, 246, 0.6) !important; box-shadow: inset 0 0 0 3px #3b82f6 !important; }
+    .highlight-hint { background-color: rgba(16, 185, 129, 0.5) !important; box-shadow: inset 0 0 0 3px #10b981 !important; }
+    .highlight-piece-hint { background-color: rgba(239, 68, 68, 0.85) !important; box-shadow: inset 0 0 0 3px #ef4444 !important; }
+
+    /* Outside Coordinates Styling */
+    .board-coord-container {
+      position: relative;
+      padding: 16px 16px 26px 26px;
+      background-color: #0f172a;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      width: 100%;
+      max-width: 580px;
+    }
+    #study-board { width: 100% !important; aspect-ratio: 1 / 1; }
+    #study-board .chessboard-63f37 { width: 100% !important; height: 100% !important; }
+    .board-file-labels {
+      display: flex; justify-content: space-around; position: absolute;
+      bottom: 6px; left: 26px; right: 16px; color: #94a3b8; font-size: 13px; font-weight: 800; font-family: monospace; text-transform: uppercase;
+    }
+    .board-rank-labels {
+      display: flex; flex-direction: column; justify-content: space-around; position: absolute;
+      top: 16px; bottom: 26px; left: 7px; width: 14px; color: #94a3b8; font-size: 13px; font-weight: 800; font-family: monospace; text-align: center;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in { animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    .dragging-card {
+      opacity: 0.45 !important;
+      transform: scale(0.97) !important;
+      border-color: #f59e0b !important;
+    }
+    .drag-target-over {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45) !important;
+      background-color: #1e293b !important;
+    }
+
+    @keyframes recordingPulse {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { border-color: rgba(248, 113, 113, 1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .recording-active-border { animation: recordingPulse 1.8s infinite; }
+
+    /* Palette Selection Outline */
+    .palette-btn.active-piece {
+      border-color: #f59e0b !important;
+      background-color: rgba(245, 158, 11, 0.25) !important;
+      box-shadow: 0 0 0 2px #f59e0b !important;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070a14; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white bg-[#050811]">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4 animate-pop-in">
+      <div class="w-12 h-12 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center justify-center text-rose-400 mx-auto">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div class="text-center">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-white">Delete Item</h3>
+        <p id="confirm-modal-msg" class="text-xs text-slate-400 mt-1">Are you sure? This will remove the record directly from Supabase.</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button id="confirm-btn-cancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-xs transition">Cancel</button>
+        <button id="confirm-btn-action" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD STUDY MODAL (SCHEMA ALIGNED WITH chapter_number AND tips) -->
+  <div id="add-study-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-lg w-full rounded-3xl p-6 shadow-2xl space-y-4 animate-pop-in">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+          <span>📚</span> Add New Study Chapter to Supabase
+        </h3>
+        <button onclick="closeAddStudyModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1">Target Level</label>
+            <select id="modal-target-level" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-amber-300 font-bold outline-none focus:ring-1 focus:ring-amber-400">
+              <option value="1">Level 1</option>
+              <option value="2">Level 2</option>
+              <option value="3">Level 3</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1">Chapter # (Integer)</label>
+            <input type="number" id="modal-chapter-number" min="1" max="100" placeholder="e.g. 1"
+                   class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 font-bold outline-none focus:ring-1 focus:ring-amber-400">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1">Chapter / Topic Title</label>
+          <div class="space-y-1.5">
+            <select onchange="if(this.value) $('#modal-chapter-title').val(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none">
+              <option value="">⚡ Quick select standard 15 topics...</option>
+              <option value="Knight fork or Double Attack">Knight fork or Double Attack</option>
+              <option value="The Skewer">The Skewer</option>
+              <option value="Pin & Absolute Pin">Pin & Absolute Pin</option>
+              <option value="Discovered Attack">Discovered Attack</option>
+              <option value="Back rank Checkmate">Back rank Checkmate</option>
+              <option value="Annihilation">Annihilation</option>
+              <option value="Blockade">Blockade</option>
+              <option value="Clearance">Clearance</option>
+              <option value="Decoying Checkmate">Decoying Checkmate</option>
+              <option value="Decoying Haunting">Decoying Haunting</option>
+              <option value="Deflection Checkmate">Deflection Checkmate</option>
+              <option value="Interception">Interception</option>
+              <option value="Invasion">Invasion</option>
+              <option value="Stalemate">Stalemate</option>
+              <option value="Theoretical Draw">Theoretical Draw</option>
+            </select>
+            <input type="text" id="modal-chapter-title" placeholder="Or enter custom chapter name..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 font-bold outline-none focus:ring-1 focus:ring-amber-400">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1">Study Guide / Tips (Optional)</label>
+          <input type="text" id="modal-tips" placeholder="Tactical tips for this topic..."
+                 class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none">
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-300 uppercase tracking-wider">PGN Games Content</label>
+            <label class="cursor-pointer text-amber-400 hover:underline font-bold text-[11px] flex items-center gap-1">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload .PGN File
+              <input type="file" id="modal-file-input" accept=".pgn,.txt" class="hidden" onchange="handleModalFileSelect(event)">
+            </label>
+          </div>
+          <textarea id="modal-pgn-text" rows="5" placeholder="Paste PGN games here with [FEN &quot;...&quot;] tags and moves..."
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-slate-300 outline-none leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeAddStudyModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
+        <button id="modal-save-btn" onclick="saveNewStudyToSupabase()" class="flex-1 bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition active:scale-95">Save to Supabase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION HEADER WITH VISIBLE RETURN ROUTE -->
+  <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-40 px-3 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- 1. Clickable Logo Route -->
+      <div onclick="window.top.location.href = './index.html'" class="flex items-center space-x-3 cursor-pointer group">
+        <div class="bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 p-2.5 rounded-2xl font-bold shadow-md text-lg group-hover:scale-105 transition-transform">👑</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-wide flex items-center gap-2">
+            Curriculum Studies
+            <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-mono font-bold">SUPER USER</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">Master Mode: <span class="text-amber-400 font-bold">Pure Supabase Live • Multi-Variations • Engine</span></p>
+        </div>
+      </div>
+
+      <!-- 2. Header Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="window.top.location.href = './index.html'"
+                class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 hover:border-amber-400/50 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back to Coach</span>
+        </button>
+        <button onclick="openAddStudyModal()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition active:scale-95">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Study
+        </button>
+        <button onclick="fetchCloudStudies(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-400"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-5 flex-1 flex flex-col">
+
+    <!-- LEVEL TABS & HEADER -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-xl">
+      <div>
+        <h2 id="topics-main-title" class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+          <span>📚</span> 15 Tactical Topics
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">
+          💡 <b class="text-amber-400">Super User Tools:</b> Drag &amp; drop to reorder. Live Stockfish Engine evaluates by side to move. Board Editor &amp; FEN Feeder always create fresh sums.
+        </p>
+      </div>
+
+      <div class="flex items-center bg-slate-950 p-1 rounded-2xl border border-slate-800 gap-1.5 w-full sm:w-auto justify-between sm:justify-start">
+        <button id="studies-tab-level-1" onclick="selectStudyLevel(1)" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl font-bold text-xs bg-amber-400 text-blue-950 shadow-md transition">Level 1</button>
+        <button id="studies-tab-level-2" onclick="selectStudyLevel(2)" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:text-white transition">Level 2</button>
+        <button id="studies-tab-level-3" onclick="selectStudyLevel(3)" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl font-bold text-xs text-slate-400 hover:text-white transition">Level 3</button>
+      </div>
+    </div>
+
+    <!-- CHAPTERS GRID SCREEN -->
+    <div id="studies-grid-screen" class="space-y-6">
+      <div id="studies-chapters-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+    </div>
+
+    <!-- STUDY PRACTICE SCREEN (CHESSBOARD ARENA WITH SEPARATE SUMS & ADVANCED CONTROLS) -->
+    <div id="study-practice-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+      <!-- COLUMN 1: PRACTICE SUMS LIST & REORDER -->
+      <div class="lg:col-span-4 xl:col-span-4 flex flex-col space-y-3 w-full order-2 lg:order-1">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span>📋</span> Practice Sums
+                <span id="sums-badge-count" class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md font-mono font-bold">0</span>
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Drag items or click <b class="text-amber-400">▲ ▼</b> to reorder. Click <b class="text-rose-400">🗑️</b> to delete sum.</p>
+            </div>
+            <div id="sums-sync-status" class="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 shrink-0">
+              Synced ✓
+            </div>
+          </div>
+
+          <!-- SUMS SCROLLABLE CONTAINER -->
+          <div id="sums-reorder-list" class="space-y-2 max-h-[620px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- COLUMN 2: BOARD SECTION WITH ENGINE & EDITOR -->
+      <div class="lg:col-span-8 xl:col-span-5 flex flex-col items-center w-full order-1 lg:order-2">
+
+        <!-- TOP NAVIGATION BAR WITH ACTIVE DETAILS -->
+        <div class="w-full max-w-[580px] flex items-center justify-between gap-3 mb-2.5 bg-slate-900 border border-slate-800 p-2.5 sm:p-3 rounded-2xl shadow-lg">
+          <button onclick="exitStudyPractice()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-md transition active:scale-95 shrink-0 border border-amber-300">
+            <i data-lucide="arrow-left" class="w-4 h-4 stroke-[3]"></i>
+            <span>Back to Chapters</span>
+          </button>
+
+          <div class="text-right truncate min-w-0">
+            <div class="flex items-center justify-end gap-1.5 mb-0.5">
+              <span id="study-level-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-amber-400/20 text-amber-300 border border-amber-400/30">Level 1</span>
+              <span id="study-sum-counter" class="text-[11px] text-amber-400 font-mono font-bold">Sum #1 / 1</span>
+            </div>
+            <h3 id="study-active-chapter-title" class="text-xs sm:text-sm font-extrabold text-white truncate">Knight fork or Double Attack</h3>
+          </div>
+        </div>
+
+        <!-- 6. STOCKFISH ENGINE ANALYSIS BAR (SIDE TO MOVE AWARE) -->
+        <div class="w-full max-w-[580px] mb-2.5 bg-slate-900 border border-slate-800 rounded-2xl p-2.5 shadow-md flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <button id="engine-toggle-btn" onclick="toggleStockfishEngine()"
+                      class="px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 bg-slate-800 text-slate-400 border border-slate-700 transition active:scale-95">
+                <span id="engine-toggle-icon" class="text-xs">✕</span>
+                <span id="engine-toggle-label">Engine Off</span>
+              </button>
+
+              <span id="engine-eval-score" class="font-mono text-sm font-black text-slate-300 px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800">
+                +0.0
+              </span>
+
+              <div class="text-[10px] font-mono font-bold text-slate-400">
+                <span class="text-emerald-400">SF 16+ NNUE</span> <span id="engine-depth-display" class="text-slate-500">(Depth 0)</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button onclick="evaluateCurrentPosition()" title="Force Engine Re-Evaluation" class="p-1 rounded-lg text-slate-400 hover:text-white bg-slate-950 border border-slate-800 text-xs">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="engine-pv-line" class="text-xs font-mono text-slate-300 bg-slate-950 p-2 rounded-xl border border-slate-800/80 truncate min-h-[30px] flex items-center">
+            <span class="text-slate-500 italic">Toggle engine on to calculate top tactical lines...</span>
+          </div>
+        </div>
+
+        <!-- 2. TURN DISPLAY & TOGGLE SIDE TO MOVE -->
+        <div class="w-full max-w-[580px] flex justify-between items-center mb-2 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+          <div class="flex items-center space-x-2">
+            <span id="turn-dot" class="w-3.5 h-3.5 rounded-full bg-white border border-slate-400"></span>
+            <span id="turn-indicator" class="text-xs font-bold text-slate-200">White to Move</span>
+
+            <button onclick="toggleSideToMove()" title="Change who is to move in this sum"
+                    class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition active:scale-95 flex items-center gap-1">
+              <i data-lucide="repeat" class="w-3 h-3"></i> Switch Turn
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div id="mode-pill" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black flex items-center gap-1.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="mode-text">Test Solve</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. LICHESS BOARD EDITOR PALETTE (BLACK PIECES - TOP) - DISABLED/HIDDEN BY DEFAULT -->
+        <div id="black-palette-container" class="hidden w-full max-w-[580px] mb-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
+          <button onclick="selectEditorPiece(null)" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 active-piece" title="Selection / Move Tool" data-tool="hand">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+          </button>
+          <button onclick="selectEditorPiece('k')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black King">♚</button>
+          <button onclick="selectEditorPiece('q')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Queen">♛</button>
+          <button onclick="selectEditorPiece('r')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Rook">♜</button>
+          <button onclick="selectEditorPiece('b')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Bishop">♝</button>
+          <button onclick="selectEditorPiece('n')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Knight">♞</button>
+          <button onclick="selectEditorPiece('p')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Pawn">♟</button>
+          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" title="Delete Piece" data-tool="trash">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- CHESSBOARD CONTAINER WITH OUTSIDE COORDINATES -->
+        <div class="board-coord-container" id="board-container-el">
+          <div id="rank-labels" class="board-rank-labels">
+            <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+          </div>
+          <div id="study-board" class="w-full aspect-square rounded-xl overflow-hidden border border-slate-700/60 shadow-inner"></div>
+          <div id="file-labels" class="board-file-labels">
+            <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+          </div>
+
+          <!-- POPUP OVERLAY -->
+          <div id="board-popup-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-[2px] z-40 hidden items-center justify-center p-4 rounded-3xl" style="display: none;">
+            <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-center max-w-[280px] w-full animate-pop-in relative">
+              <div id="popup-icon-container" class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-black mx-auto mb-3 shadow-lg">✓</div>
+              <h3 id="popup-title" class="text-base font-extrabold text-white tracking-wide mb-1">Great Job!</h3>
+              <p id="popup-desc" class="text-[11px] text-slate-300 font-medium mb-4">Loading next sum...</p>
+              <button id="popup-action-btn" class="hidden w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition active:scale-95">Got it</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. LICHESS BOARD EDITOR PALETTE (WHITE PIECES - BOTTOM) - DISABLED/HIDDEN BY DEFAULT -->
+        <div id="white-palette-container" class="hidden w-full max-w-[580px] mt-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
+          <button onclick="selectEditorPiece(null)" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 active-piece" title="Selection / Move Tool" data-tool="hand">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+          </button>
+          <button onclick="selectEditorPiece('K')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White King">♔</button>
+          <button onclick="selectEditorPiece('Q')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Queen">♕</button>
+          <button onclick="selectEditorPiece('R')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Rook">♖</button>
+          <button onclick="selectEditorPiece('B')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Bishop">♗</button>
+          <button onclick="selectEditorPiece('N')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Knight">♘</button>
+          <button onclick="selectEditorPiece('P')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Pawn">♙</button>
+          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" title="Delete Piece" data-tool="trash">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- 5. FEN FEEDER BAR (SAVE POS CREATES A NEW SUM IN SUPABASE) -->
+        <div class="w-full max-w-[580px] mt-2 bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-2 shadow">
+          <span class="text-xs font-mono font-bold text-slate-400 pl-1 shrink-0">FEN:</span>
+          <input type="text" id="fen-feeder-input" placeholder="Paste or edit FEN here..."
+                 class="w-full bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 px-2.5 py-1.5 rounded-xl outline-none focus:ring-1 focus:ring-amber-400">
+          <button onclick="copyCurrentFen()" title="Copy FEN to clipboard" class="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition shrink-0">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+          <button onclick="applyFenFromFeeder()" title="Apply FEN to board" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-blue-950 font-bold text-xs transition shrink-0">
+            Load
+          </button>
+          <!-- Save Pos creates a NEW sum in the chapter -->
+          <button onclick="savePositionAsNewSum()" title="Create and append a NEW sum from this position" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shrink-0 active:scale-95 shadow">
+            Save Pos (+New Sum)
+          </button>
+        </div>
+
+        <!-- 3. FOUR-BUTTON NAVIGATION & STEPPER BAR -->
+        <div class="w-full max-w-[580px] grid grid-cols-4 gap-2 mt-3">
+          <button onclick="prevStudySum()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm border border-slate-700 transition active:scale-95 flex items-center justify-center gap-1">
+            <span>❮ Prev Sum</span>
+          </button>
+          <button onclick="stepMoveBack()" title="Step backward 1 move" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm border border-slate-700 transition active:scale-95 flex items-center justify-center gap-1">
+            <span>◀ Move Back</span>
+          </button>
+          <button onclick="stepMoveForward()" title="Step forward 1 move" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm border border-slate-700 transition active:scale-95 flex items-center justify-center gap-1">
+            <span>Move Fwd ▶</span>
+          </button>
+          <button onclick="nextStudySum()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm shadow-lg transition active:scale-95 flex items-center justify-center gap-1">
+            <span>Next Sum ❯</span>
+          </button>
+        </div>
+
+        <!-- SUB-CONTROLS BAR -->
+        <div class="w-full max-w-[580px] grid grid-cols-4 gap-2 mt-2">
+          <button onclick="resetStudySum()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            🔄 Reset
+          </button>
+          <button id="hint-btn" onclick="giveSuperHint()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-400 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            💡 Hint
+          </button>
+          <button onclick="flipBoard()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            🔄 Flip
+          </button>
+          <!-- Board editor is toggleable, disabled by default -->
+          <button onclick="toggleEditorPalette()" id="editor-toggle-btn" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            🛠️ Editor
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMN 3: RIGHT SIDE ANSWER EDITOR & VARIATIONS RECORDER -->
+      <div class="lg:col-span-12 xl:col-span-3 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col space-y-4 w-full max-w-[580px] mx-auto xl:max-w-none order-3">
+        <h3 class="text-base font-extrabold text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+          <span>Solution &amp; Variations</span>
+          <span id="active-sum-title" class="text-xs font-mono font-normal text-slate-400">Sum #1</span>
+        </h3>
+
+        <div id="study-status-msg" class="p-3 bg-slate-950 border border-slate-800 rounded-2xl text-xs text-center font-bold text-slate-300 min-h-[48px] flex items-center justify-center">
+          Tap or drag pieces to test. Click <b class="text-amber-400 ml-1">Edit Main</b> or <b class="text-amber-400 ml-1">+ Add 2nd Var</b> to manage answers!
+        </div>
+
+        <!-- DYNAMIC VARIATIONS LIST -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] px-1">
+            <span class="font-bold uppercase tracking-wider text-slate-400">Accepted Answers</span>
+            <span id="total-variations-count" class="font-mono text-amber-400 font-bold">1 variation</span>
+          </div>
+          <div id="all-variations-container" class="space-y-2 max-h-[220px] overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- RECORDING ACTION BUTTONS (ALWAYS OVERWRITES SUM ANSWER ON SAVE) -->
+        <div class="space-y-2 pt-1">
+          <div id="normal-actions-panel" class="space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="enterAnswerRecordMode(0)" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5 active:scale-95">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Main
+              </button>
+              <button onclick="enterNewVariationRecordMode()" class="bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-400"></i> + Add 2nd Var
+              </button>
+            </div>
+          </div>
+
+          <div id="record-actions-panel" class="hidden space-y-2">
+            <button onclick="saveRecordedAnswerToSupabase()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-2 active:scale-95">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> <span id="save-record-btn-text">Overwrite Answer to Cloud</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="undoLastRecordedMove()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                <i data-lucide="undo" class="w-3.5 h-3.5"></i> Undo Move
+              </button>
+              <button onclick="cancelAnswerRecordMode()" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800 text-rose-300 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i> Cancel Edit
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. DELETE CURRENT SUM & BOTTOM ACTIONS -->
+        <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
+          <button onclick="deleteCurrentIndividualSum()" class="w-full bg-rose-950/50 hover:bg-rose-900/70 border border-rose-900/60 text-rose-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i> Delete This Individual Sum
+          </button>
+
+          <button onclick="forceSyncChapterSums()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-amber-400"></i> Force Sync Sums to Cloud
+          </button>
+
+          <button onclick="deleteActiveChapterFromSupabase()" class="w-full bg-slate-900 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-900/60 text-slate-400 hover:text-rose-400 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="folder-x" class="w-3.5 h-3.5"></i> Delete Entire Chapter
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- UNIVERSAL PROMOTION MODAL -->
+  <div id="promotion-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4" style="display: none;">
+    <div class="bg-slate-900 border border-slate-800 max-w-xs w-full rounded-2xl p-5 shadow-2xl text-center relative animate-pop-in">
+      <h3 class="text-base font-bold text-white mb-1">Pawn Promotion</h3>
+      <p class="text-xs text-slate-400 mb-4">Select piece to promote:</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button data-piece="q" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♕</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Queen (Q)</span>
+        </button>
+        <button data-piece="n" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♘</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Knight (N)</span>
+        </button>
+        <button data-piece="r" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♖</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Rook (R)</span>
+        </button>
+        <button data-piece="b" class="promo-choice-btn flex flex-col items-center justify-center p-3 rounded-xl bg-slate-950 hover:bg-indigo-500/20 hover:border-indigo-500 border border-slate-800 transition active:scale-95 group">
+          <span class="text-4xl mb-1 text-slate-200 group-hover:scale-110 transition-transform">♗</span>
+          <span class="text-xs font-bold text-slate-300 group-hover:text-indigo-400">Bishop (B)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://jchcpqbekeimcdpjlmvi.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjaGNwcWJla2VpbWNkcGpsbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NDYyNTQsImV4cCI6MjA5MTQyMjI1NH0.PF1bX5BVjNZrGScO5VsutwO4tZFewX5JO3GjyKUcG5I';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage } }) : null;
+
+    const PIECE_THEME = 'https://cdn.jsdelivr.net/gh/oakmac/chessboardjs@master/website/img/chesspieces/wikipedia/{piece}.png';
+
+    const BASE_STUDY_CHAPTERS = [
+      "Knight fork or Double Attack",
+      "The Skewer",
+      "Pin & Absolute Pin",
+      "Discovered Attack",
+      "Back rank Checkmate",
+      "Annihilation",
+      "Blockade",
+      "Clearance",
+      "Decoying Checkmate",
+      "Decoying Haunting",
+      "Deflection Checkmate",
+      "Interception",
+      "Invasion",
+      "Stalemate",
+      "Theoretical Draw"
+    ];
+
+    const successWishes = ["Great Job!", "Well Done!", "You Got It!", "Brilliant Move!", "Fantastic!", "Superb Solving!", "Nailed It!"];
+
+    // 100% PURE SUPABASE STATE - ZERO LOCALSTORAGE FOR STUDIES
+    const state = {
+      selectedLevel: 1,
+      activeChapterIdx: null,
+      levelTopicOrders: { 1: [...BASE_STUDY_CHAPTERS], 2: [...BASE_STUDY_CHAPTERS], 3: [...BASE_STUDY_CHAPTERS] },
+      chaptersList: [...BASE_STUDY_CHAPTERS],
+      cloudStudies: { 1: {}, 2: {}, 3: {} },
+      currentChapterSums: [],
+      currentSumIdx: 0,
+      studyGame: new Chess(),
+      studyBoard: null,
+      selectedSquare: null,
+      lastTapHandledTime: 0,
+      pendingPromotion: null,
+      moveIndex: 0,
+      activeMatchingLines: [],
+      isRecordMode: false,
+      recordTargetIndex: -1,
+      recordedMoves: [],
+      recordGame: new Chess(),
+
+      // Editor disabled by default
+      isEditorActive: false,
+      selectedEditorPiece: null,
+
+      // Stockfish Engine States
+      stockfishWorker: null,
+      engineEnabled: false,
+      currentEval: '+0.0',
+      currentDepth: 0,
+
+      currentPopupCallback: null,
+      draggedTopicIdx: null,
+      draggedSumIdx: null
+    };
+
+    function cleanSan(s) { return (s || '').replace(/[+#!\?=\/]/g, '').trim(); }
+    function normalizeTitle(s) { return (s || '').toLowerCase().replace(/[_\s-]+/g, ' ').trim(); }
+
+    function tokenizeMoveString(str) {
+      if (!str) return [];
+      return str
+        .replace(/\{[^}]*\}/g, '')
+        .replace(/;[^\r\n]*/g, '')
+        .replace(/\$\d+/g, '')
+        .replace(/[!?]+/g, '')
+        .split(/\s+/)
+        .filter(m => m && !/^\d+\.+$/.test(m) && !['*', '1-0', '0-1', '1/2-1/2'].includes(m))
+        .map(m => m.replace(/^\d+\.+/, '').trim())
+        .filter(m => m.length > 0 && m !== '(' && m !== ')');
+    }
+
+    // MULTI-VARIATION EXTRACTOR
+    function extractPgnLinesAndVariations(pgnBody) {
+      const cleanBodyWithoutComments = (pgnBody || '').replace(/\{[^}]*\}/g, '').replace(/;[^\r\n]*/g, '');
+      const altVariations = [];
+      let depth = 0, currentVar = '', mainText = '';
+
+      for (let i = 0; i < cleanBodyWithoutComments.length; i++) {
+        const char = cleanBodyWithoutComments[i];
+        if (char === '(') {
+          if (depth === 0) currentVar = '';
+          else currentVar += char;
+          depth++;
+        } else if (char === ')') {
+          depth--;
+          if (depth === 0) {
+            const tokens = tokenizeMoveString(currentVar);
+            if (tokens.length > 0) altVariations.push(tokens);
+            currentVar = '';
+          } else if (depth > 0) currentVar += char;
+        } else {
+          if (depth === 0) mainText += char;
+          else currentVar += char;
+        }
+      }
+
+      const mainLine = tokenizeMoveString(mainText);
+      return { mainLine, altVariations };
+    }
+
+    function parsePGN(text, defaultName = "Study") {
+      const puzzles = [];
+      if (!text) return puzzles;
+      const games = text.split(/(?=\[(?:Event|FEN)\s+)/i).filter(g => g.trim().length > 0);
+      games.forEach((gameStr, idx) => {
+        const fenMatch = gameStr.match(/\[FEN\s+["']([^"']+)["']/i);
+        const eventMatch = gameStr.match(/\[Event\s+["']([^"']+)["']/i);
+        let title = eventMatch ? eventMatch[1].replace(/["']/g, '') : `${defaultName} #${idx+1}`;
+        const pgnBody = gameStr.replace(/\[[^\]]+\]/g, '');
+
+        const { mainLine, altVariations } = extractPgnLinesAndVariations(pgnBody);
+
+        if (fenMatch) {
+          let fen = fenMatch[1].trim();
+          const parts = fen.split(' ');
+          if (parts.length === 4) fen += ' 0 1';
+          else if (parts.length === 5) fen += ' 1';
+          puzzles.push({
+            title,
+            fen,
+            solution: mainLine,
+            alternatives: altVariations,
+            rawGame: gameStr.trim()
+          });
+        }
+      });
+      return puzzles;
+    }
+
+    function formatMoveTokens(tokens) {
+      let movesFormatted = [];
+      (tokens || []).forEach((m, i) => {
+        if (i % 2 === 0) movesFormatted.push(`${Math.floor(i / 2) + 1}. ${m}`);
+        else movesFormatted.push(m);
+      });
+      return movesFormatted.join(' ');
+    }
+
+    function serializePuzzleToPgn(p, fallbackIndex = 1) {
+      let out = `[Event "${p.title || `Sum #${fallbackIndex}`}"]\n`;
+      out += `[FEN "${p.fen}"]\n\n`;
+      let mainMoves = formatMoveTokens(p.solution || []);
+      out += mainMoves;
+
+      if (p.alternatives && p.alternatives.length > 0) {
+        p.alternatives.forEach(altMoves => {
+          if (altMoves && altMoves.length > 0) {
+            out += ` (${formatMoveTokens(altMoves)})`;
+          }
+        });
+      }
+      out += ' *\n';
+      return out;
+    }
+
+    function serializePuzzlesToPGN(puzzles) {
+      return puzzles.map((p, idx) => serializePuzzleToPgn(p, idx + 1)).join('\n\n');
+    }
+
+    function showToast(msg, type = 'info') {
+      const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-indigo-600 text-white', amber: 'bg-amber-500 text-blue-950' };
+      const toast = $(`<div class="pointer-events-auto px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold ${colors[type] || colors.info}">${msg}</div>`);
+      $('#toast-container').append(toast);
+      setTimeout(() => toast.fadeOut(250, () => toast.remove()), 2500);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      $('#confirm-modal-title').text(title);
+      $('#confirm-modal-msg').text(message);
+      $('#confirm-modal').removeClass('hidden');
+
+      $('#confirm-btn-action').off('click').one('click', () => {
+        $('#confirm-modal').addClass('hidden');
+        if (onConfirm) onConfirm();
+      });
+
+      $('#confirm-btn-cancel').off('click').one('click', () => {
+        $('#confirm-modal').addClass('hidden');
+      });
+    }
+
+    function showGenericPopup(iconHTML, title, desc, iconBgClass, buttonText = null, callback = null) {
+      $('#popup-icon-container').html(iconHTML).attr('class', `w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-black mx-auto mb-3 shadow-lg ${iconBgClass}`);
+      $('#popup-title').text(title);
+      $('#popup-desc').text(desc);
+      state.currentPopupCallback = callback;
+      if (buttonText) $('#popup-action-btn').text(buttonText).removeClass('hidden');
+      else $('#popup-action-btn').addClass('hidden');
+      $('#board-popup-overlay').removeClass('hidden').css('display', 'flex');
+    }
+
+    function dismissGenericPopup() {
+      $('#board-popup-overlay').addClass('hidden').css('display', 'none');
+      if (typeof state.currentPopupCallback === 'function') {
+        const cb = state.currentPopupCallback;
+        state.currentPopupCallback = null;
+        cb();
+      }
+    }
+
+    // 100% PURE SUPABASE FETCH (ZERO LOCALSTORAGE CACHING)
+    async function fetchCloudStudies(silent = false) {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('studies')
+          .select('id, title, pgn_text, category, chapter_number, tips, created_at')
+          .order('chapter_number', { ascending: true, nullsFirst: false })
+          .order('created_at', { ascending: true });
+
+        if (!error && data) {
+          const organized = { 1: {}, 2: {}, 3: {} };
+          const dynamicChaptersByLvl = { 1: [...BASE_STUDY_CHAPTERS], 2: [...BASE_STUDY_CHAPTERS], 3: [...BASE_STUDY_CHAPTERS] };
+          let masterOrderMap = null;
+
+          const masterOrderRow = data.find(r => r.title === 'CURRICULUM_TOPIC_ORDER' || (r.category && r.category.includes('Config')));
+          if (masterOrderRow && masterOrderRow.pgn_text) {
+            try {
+              masterOrderMap = JSON.parse(masterOrderRow.pgn_text);
+            } catch(e) {}
+          }
+
+          data.forEach(row => {
+            const title = (row.title || '').trim();
+            const cat = (row.category || '').toLowerCase();
+
+            if (title.startsWith('__') || title === 'CURRICULUM_TOPIC_ORDER' || cat.includes('system') || cat.includes('config')) return;
+
+            let lvl = 1;
+            if (cat.includes('level 2') || cat.includes('level2')) lvl = 2;
+            else if (cat.includes('level 3') || cat.includes('level3')) lvl = 3;
+
+            const cleanTitle = title.replace(/[_\s-]+/g, ' ').trim();
+            const normKey = normalizeTitle(cleanTitle);
+
+            if (cleanTitle && !dynamicChaptersByLvl[lvl].some(c => normalizeTitle(c) === normKey)) {
+              dynamicChaptersByLvl[lvl].push(cleanTitle);
+            }
+
+            const parsed = parsePGN(row.pgn_text, cleanTitle);
+            organized[lvl][normKey] = {
+              dbId: row.id,
+              rawTitle: row.title,
+              category: row.category,
+              chapter_number: row.chapter_number,
+              tips: row.tips,
+              puzzles: parsed,
+              pgn_text: row.pgn_text
+            };
+          });
+
+          [1, 2, 3].forEach(l => {
+            let finalOrder = dynamicChaptersByLvl[l];
+            const saved = masterOrderMap ? (masterOrderMap[l] || masterOrderMap[String(l)]) : null;
+            if (saved && Array.isArray(saved) && saved.length > 0) {
+              const set = new Set();
+              const merged = [];
+              saved.forEach(item => {
+                const norm = normalizeTitle(item);
+                if (item && !set.has(norm)) {
+                  set.add(norm);
+                  merged.push(item);
+                }
+              });
+              finalOrder.forEach(item => {
+                const norm = normalizeTitle(item);
+                if (!set.has(norm)) {
+                  set.add(norm);
+                  merged.push(item);
+                }
+              });
+              finalOrder = merged;
+            }
+            state.levelTopicOrders[l] = finalOrder;
+          });
+
+          state.cloudStudies = organized;
+          state.chaptersList = state.levelTopicOrders[state.selectedLevel] || dynamicChaptersByLvl[state.selectedLevel];
+
+          $('#topics-main-title').html(`<span>📚</span> ${state.chaptersList.length} Tactical Topics`);
+          renderStudiesGrid();
+
+          // Live hot-reload active chapter if currently inside one
+          if (state.activeChapterIdx !== null) {
+            const currentTitle = state.chaptersList[state.activeChapterIdx];
+            const data = getChapterData(state.selectedLevel, currentTitle);
+            if (data && data.puzzles) {
+              state.currentChapterSums = data.puzzles;
+              renderSumsList();
+              loadStudySum(state.currentSumIdx);
+            }
+          }
+
+          if (!silent) showToast(`Synced ${data.length} cloud studies!`, "success");
+        }
+      } catch(e) {
+        console.warn(e);
+      }
+    }
+
+    function selectStudyLevel(lvl) {
+      state.selectedLevel = lvl;
+      state.chaptersList = state.levelTopicOrders[lvl] || [...BASE_STUDY_CHAPTERS];
+
+      [1, 2, 3].forEach(l => {
+        if (l === lvl) {
+          $(`#studies-tab-level-${l}`).removeClass('text-slate-400 hover:text-white').addClass('bg-amber-400 text-blue-950 shadow-md');
+        } else {
+          $(`#studies-tab-level-${l}`).addClass('text-slate-400 hover:text-white').removeClass('bg-amber-400 text-blue-950 shadow-md');
+        }
+      });
+      renderStudiesGrid();
+    }
+
+    function getChapterData(level, chapterTitle) {
+      const lvlMap = state.cloudStudies[level] || {};
+      const targetNorm = normalizeTitle(chapterTitle);
+
+      for (const [normKey, data] of Object.entries(lvlMap)) {
+        if (normKey === targetNorm && data && data.puzzles) {
+          return data;
+        }
+      }
+      return null;
+    }
+
+    // BROADCASTS INSTANT REAL-TIME SIGNAL
+    function broadcastLiveUpdate() {
+      try {
+        new BroadcastChannel('gambit_studies_sync').postMessage({ type: 'STUDIES_UPDATED', timestamp: Date.now() });
+      } catch(e) {}
+      localStorage.setItem('gambit_studies_last_updated', Date.now().toString());
+    }
+
+    function renderStudiesGrid() {
+      const container = $('#studies-chapters-grid').empty();
+
+      state.chaptersList.forEach((chapterName, idx) => {
+        const data = getChapterData(state.selectedLevel, chapterName);
+        const sums = data ? data.puzzles : [];
+        const count = sums.length;
+        const isFirst = idx === 0;
+        const isLast = idx === state.chaptersList.length - 1;
+        const chapNum = data && data.chapter_number ? data.chapter_number : (idx + 1);
+
+        container.append(`
+          <div id="topic-card-${idx}"
+               draggable="true"
+               ondragstart="handleTopicDragStart(event, ${idx})"
+               ondragover="handleTopicDragOver(event, ${idx})"
+               ondragleave="handleTopicDragLeave(event, ${idx})"
+               ondrop="handleTopicDrop(event, ${idx})"
+               ondragend="handleTopicDragEnd(event)"
+               class="topic-item-card p-4 sm:p-5 rounded-3xl border border-amber-500/40 bg-slate-900 transition flex flex-col justify-between shadow-xl group hover:border-amber-400 select-none">
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="cursor-grab active:cursor-grabbing text-slate-500 hover:text-amber-400 p-1 rounded-lg hover:bg-slate-800 transition" title="Drag to reorder">
+                    <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                  </span>
+                  <span class="text-xs font-bold font-mono text-amber-400">Chapter #${chapNum}</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button onclick="moveTopic(${idx}, -1)" ${isFirst ? 'disabled class="opacity-20 cursor-not-allowed"' : 'class="hover:text-amber-400 hover:bg-slate-800 text-slate-400"'} p-1 rounded transition" title="Move Topic Up">▲</button>
+                  <button onclick="moveTopic(${idx}, 1)" ${isLast ? 'disabled class="opacity-20 cursor-not-allowed"' : 'class="hover:text-amber-400 hover:bg-slate-800 text-slate-400"'} p-1 rounded transition" title="Move Topic Down">▼</button>
+                  <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md font-mono font-bold ml-1">
+                    ${count > 0 ? `${count} Sums` : 'Empty (No PGN)'}
+                  </span>
+                </div>
+              </div>
+
+              <h3 class="text-sm sm:text-base font-extrabold text-white mb-1.5 leading-snug">${chapterName}</h3>
+              <p class="text-xs text-slate-400">Level ${state.selectedLevel} Curriculum Record.</p>
+              ${data && data.tips ? `<p class="text-[11px] text-amber-300/80 italic mt-1 truncate">💡 ${data.tips}</p>` : ''}
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+              <button onclick="openStudyPractice(${idx})" class="flex-1 text-xs font-bold text-amber-400 hover:text-amber-300 bg-slate-950 hover:bg-slate-800 border border-slate-800 py-2 rounded-xl transition">
+                Practice Sums ➔
+              </button>
+              <button onclick="deleteChapterByTitle('${chapterName}')" title="Delete from Supabase" class="text-slate-500 hover:text-rose-400 bg-slate-950 hover:bg-rose-950/40 p-2 rounded-xl border border-slate-800 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `);
+      });
+
+      lucide.createIcons();
+    }
+
+    function handleTopicDragStart(e, idx) {
+      state.draggedTopicIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', idx);
+      $(e.currentTarget).addClass('dragging-card');
+    }
+
+    function handleTopicDragOver(e, idx) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      $(`#topic-card-${idx}`).addClass('drag-target-over');
+    }
+
+    function handleTopicDragLeave(e, idx) {
+      $(`#topic-card-${idx}`).removeClass('drag-target-over');
+    }
+
+    function handleTopicDrop(e, targetIdx) {
+      e.preventDefault();
+      $('.topic-item-card').removeClass('drag-target-over dragging-card');
+      const fromIdx = state.draggedTopicIdx !== null ? state.draggedTopicIdx : parseInt(e.dataTransfer.getData('text/plain'), 10);
+      state.draggedTopicIdx = null;
+
+      if (!isNaN(fromIdx) && fromIdx !== targetIdx) {
+        reorderTopics(fromIdx, targetIdx);
+      }
+    }
+
+    function handleTopicDragEnd(e) {
+      $('.topic-item-card').removeClass('drag-target-over dragging-card');
+      state.draggedTopicIdx = null;
+    }
+
+    function moveTopic(idx, delta) {
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= state.chaptersList.length) return;
+      reorderTopics(idx, targetIdx);
+    }
+
+    async function reorderTopics(fromIdx, toIdx) {
+      const list = [...state.chaptersList];
+      const [movedItem] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, movedItem);
+
+      state.chaptersList = list;
+      state.levelTopicOrders[state.selectedLevel] = list;
+
+      renderStudiesGrid();
+      showToast(`Topic moved to #${toIdx + 1}! Saving to cloud...`, "info");
+      await saveTopicsOrderToSupabase(state.selectedLevel);
+    }
+
+    async function saveTopicsOrderToSupabase(level) {
+      if (!supabaseClient) return;
+      const orderJson = JSON.stringify(state.levelTopicOrders);
+
+      try {
+        const { data: existingRows } = await supabaseClient
+          .from('studies')
+          .select('id')
+          .eq('title', 'CURRICULUM_TOPIC_ORDER');
+
+        const payload = {
+          title: 'CURRICULUM_TOPIC_ORDER',
+          category: `Studies/Level ${level}/Config`,
+          pgn_text: orderJson
+        };
+
+        if (existingRows && existingRows.length > 0) {
+          const targetId = existingRows[0].id;
+          await supabaseClient.from('studies').update(payload).eq('id', targetId);
+          if (existingRows.length > 1) {
+            const extraIds = existingRows.slice(1).map(r => r.id);
+            await supabaseClient.from('studies').delete().in('id', extraIds);
+          }
+        } else {
+          await supabaseClient.from('studies').insert([payload]);
+        }
+
+        broadcastLiveUpdate();
+        showToast(`✓ Topic order synced to cloud!`, "success");
+      } catch(err) {
+        console.error("Save topic order error:", err);
+      }
+    }
+
+    // 1. DELETE INDIVIDUAL SUM
+    function deleteCurrentIndividualSum() {
+      if (!state.currentChapterSums.length) return;
+      const currentSum = state.currentChapterSums[state.currentSumIdx];
+      const sumIndex = state.currentSumIdx;
+
+      customConfirm("Delete Individual Sum", `Permanently delete Sum #${sumIndex + 1} ("${currentSum.title || 'Untitled'}") from this chapter?`, async () => {
+        state.currentChapterSums.splice(sumIndex, 1);
+
+        if (state.currentChapterSums.length === 0) {
+          state.currentChapterSums = [
+            { title: "Sum #1", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", solution: [] }
+          ];
+          state.currentSumIdx = 0;
+        } else if (state.currentSumIdx >= state.currentChapterSums.length) {
+          state.currentSumIdx = state.currentChapterSums.length - 1;
+        }
+
+        renderSumsList();
+        loadStudySum(state.currentSumIdx);
+        await saveReorderedSumsToSupabase(false);
+        showToast("✓ Individual sum deleted and cloud updated!", "success");
+      });
+    }
+
+    function deleteSumByIndex(idx, e) {
+      if (e) e.stopPropagation();
+      const currentSum = state.currentChapterSums[idx];
+      customConfirm("Delete Sum", `Delete Sum #${idx + 1} ("${currentSum.title || 'Untitled'}")?`, async () => {
+        state.currentChapterSums.splice(idx, 1);
+        if (state.currentChapterSums.length === 0) {
+          state.currentChapterSums = [
+            { title: "Sum #1", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", solution: [] }
+          ];
+          state.currentSumIdx = 0;
+        } else if (state.currentSumIdx >= state.currentChapterSums.length) {
+          state.currentSumIdx = state.currentChapterSums.length - 1;
+        }
+        renderSumsList();
+        loadStudySum(state.currentSumIdx);
+        await saveReorderedSumsToSupabase(false);
+        showToast("✓ Sum deleted!", "success");
+      });
+    }
+
+    // PRACTICE SUMS REORDER COLUMN
+    function handleSumDragStart(e, idx) {
+      state.draggedSumIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', idx);
+      $(e.currentTarget).addClass('dragging-card');
+    }
+
+    function handleSumDragOver(e, idx) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      $(`#sum-item-${idx}`).addClass('drag-target-over');
+    }
+
+    function handleSumDragLeave(e, idx) {
+      $(`#sum-item-${idx}`).removeClass('drag-target-over');
+    }
+
+    function handleSumDrop(e, targetIdx) {
+      e.preventDefault();
+      $('.sum-reorder-row').removeClass('drag-target-over dragging-card');
+      const fromIdx = state.draggedSumIdx !== null ? state.draggedSumIdx : parseInt(e.dataTransfer.getData('text/plain'), 10);
+      state.draggedSumIdx = null;
+
+      if (!isNaN(fromIdx) && fromIdx !== targetIdx) {
+        reorderSums(fromIdx, targetIdx);
+      }
+    }
+
+    function handleSumDragEnd(e) {
+      $('.sum-reorder-row').removeClass('drag-target-over dragging-card');
+      state.draggedSumIdx = null;
+    }
+
+    function moveSum(idx, delta, e) {
+      if (e) e.stopPropagation();
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= state.currentChapterSums.length) return;
+      reorderSums(idx, targetIdx);
+    }
+
+    async function reorderSums(fromIdx, toIdx) {
+      if (fromIdx === toIdx || fromIdx == null || toIdx == null) return;
+      const list = state.currentChapterSums;
+      const [movedSum] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, movedSum);
+
+      if (state.currentSumIdx === fromIdx) state.currentSumIdx = toIdx;
+      else if (fromIdx < state.currentSumIdx && toIdx >= state.currentSumIdx) state.currentSumIdx--;
+      else if (fromIdx > state.currentSumIdx && toIdx <= state.currentSumIdx) state.currentSumIdx++;
+
+      renderSumsList();
+      loadStudySum(state.currentSumIdx);
+
+      $('#sums-sync-status').text('Syncing...').removeClass('text-emerald-400 bg-emerald-500/10 border-emerald-500/20').addClass('text-amber-400 bg-amber-500/10 border-amber-500/20');
+      await saveReorderedSumsToSupabase(false);
+    }
+
+    // 3. OVERWRITE SUMS & REALTIME BROADCAST
+    async function saveReorderedSumsToSupabase(showFeedback = true) {
+      const chapterTitle = state.chaptersList[state.activeChapterIdx];
+      let data = getChapterData(state.selectedLevel, chapterTitle);
+      const newPgn = serializePuzzlesToPGN(state.currentChapterSums);
+
+      if (data) {
+        data.pgn_text = newPgn;
+        data.puzzles = [...state.currentChapterSums];
+      }
+
+      if (supabaseClient) {
+        try {
+          if (data && data.dbId) {
+            // DIRECT 100% OVERWRITE
+            const { error: updErr } = await supabaseClient
+              .from('studies')
+              .update({ pgn_text: newPgn })
+              .eq('id', data.dbId);
+            if (updErr) throw updErr;
+          } else {
+            const category = `Studies/Level ${state.selectedLevel}`;
+            const { data: upsertData, error: insErr } = await supabaseClient
+              .from('studies')
+              .upsert([{
+                title: chapterTitle,
+                pgn_text: newPgn,
+                category: category
+              }], { onConflict: 'title, category' })
+              .select('id');
+
+            if (insErr) throw insErr;
+
+            if (upsertData && upsertData[0]) {
+              if (!state.cloudStudies[state.selectedLevel][normalizeTitle(chapterTitle)]) {
+                state.cloudStudies[state.selectedLevel][normalizeTitle(chapterTitle)] = {
+                  dbId: upsertData[0].id,
+                  rawTitle: chapterTitle,
+                  category,
+                  puzzles: state.currentChapterSums,
+                  pgn_text: newPgn
+                };
+              }
+            }
+          }
+
+          broadcastLiveUpdate(); // Realtime trigger for all tabs
+          $('#sums-sync-status').text('Synced ✓').removeClass('text-amber-400 bg-amber-500/10 border-amber-500/20').addClass('text-emerald-400 bg-emerald-500/10 border-emerald-500/20');
+          if (showFeedback) showToast("✓ Saved directly to Supabase cloud!", "success");
+        } catch(err) {
+          console.error("Save sums order error:", err);
+          $('#sums-sync-status').text('Sync Failed ✕').addClass('text-rose-400');
+          if (showFeedback) showToast("Failed to sync sums: " + err.message, "error");
+        }
+      }
+    }
+
+    function forceSyncChapterSums() {
+      saveReorderedSumsToSupabase(true);
+    }
+
+    function renderSumsList() {
+      const listEl = $('#sums-reorder-list').empty();
+      const count = state.currentChapterSums.length;
+      $('#sums-badge-count').text(`${count} Sums`);
+
+      state.currentChapterSums.forEach((sum, idx) => {
+        const isActive = idx === state.currentSumIdx;
+        const isFirst = idx === 0;
+        const isLast = idx === count - 1;
+        const movesCount = (sum.solution || []).length;
+        const varCount = (sum.alternatives || []).length;
+
+        listEl.append(`
+          <div id="sum-item-${idx}"
+               draggable="true"
+               ondragstart="handleSumDragStart(event, ${idx})"
+               ondragover="handleSumDragOver(event, ${idx})"
+               ondragleave="handleSumDragLeave(event, ${idx})"
+               ondrop="handleSumDrop(event, ${idx})"
+               ondragend="handleSumDragEnd(event)"
+               onclick="loadStudySum(${idx})"
+               class="sum-reorder-row p-2.5 rounded-2xl border transition flex items-center justify-between cursor-pointer select-none ${
+                 isActive
+                   ? 'bg-amber-400/10 border-amber-400 shadow-md ring-1 ring-amber-400/40'
+                   : 'bg-slate-950 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
+               }">
+
+            <div class="flex items-center gap-2 truncate mr-2">
+              <span class="cursor-grab active:cursor-grabbing text-slate-500 hover:text-amber-400 p-0.5 rounded transition" title="Drag to reorder sum">
+                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+              </span>
+
+              <span class="text-xs font-mono font-bold ${isActive ? 'text-amber-300' : 'text-slate-400'}">
+                #${idx + 1}
+              </span>
+
+              <div class="truncate">
+                <p class="text-xs font-bold truncate ${isActive ? 'text-white' : 'text-slate-300'}">
+                  ${sum.title || `Sum #${idx + 1}`}
+                </p>
+                <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono">
+                  <span>${movesCount} moves</span>
+                  ${varCount > 0 ? `<span class="text-amber-400 font-bold bg-amber-400/15 px-1 rounded">+${varCount} var</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              ${isActive ? '<span class="text-[10px] font-bold text-amber-400 bg-amber-400/20 px-1.5 py-0.5 rounded mr-1">Active</span>' : ''}
+              <button onclick="moveSum(${idx}, -1, event)" ${isFirst ? 'disabled class="opacity-20 cursor-not-allowed"' : 'class="hover:text-amber-400 hover:bg-slate-800 text-slate-400"'} p-1 rounded transition" title="Move Sum Up">▲</button>
+              <button onclick="moveSum(${idx}, 1, event)" ${isLast ? 'disabled class="opacity-20 cursor-not-allowed"' : 'class="hover:text-amber-400 hover:bg-slate-800 text-slate-400"'} p-1 rounded transition" title="Move Sum Down">▼</button>
+              <button onclick="deleteSumByIndex(${idx}, event)" class="hover:text-rose-400 hover:bg-rose-950/40 text-slate-500 p-1 rounded transition ml-0.5" title="Delete this sum">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `);
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderVariationsList() {
+      const container = $('#all-variations-container').empty();
+      const p = state.currentChapterSums[state.currentSumIdx];
+      if (!p) return;
+
+      const mainLine = p.solution || [];
+      const alts = p.alternatives || [];
+      const totalVars = 1 + alts.length;
+      $('#total-variations-count').text(`${totalVars} variation${totalVars > 1 ? 's' : ''}`);
+
+      container.append(`
+        <div class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex flex-col space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black font-mono px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              ★ Main Answer
+            </span>
+            <button onclick="enterAnswerRecordMode(0)" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1 transition">
+              <i data-lucide="edit-3" class="w-3 h-3"></i> Edit
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1 font-mono text-xs text-slate-200">
+            ${renderTokenSpans(mainLine)}
+          </div>
+        </div>
+      `);
+
+      alts.forEach((altMoves, vIdx) => {
+        container.append(`
+          <div class="p-2.5 rounded-xl border border-indigo-900/60 bg-slate-950 flex flex-col space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                Variation #${vIdx + 2}
+              </span>
+              <div class="flex items-center gap-2">
+                <button onclick="enterAnswerRecordMode(${vIdx + 1})" class="text-[11px] font-bold text-slate-400 hover:text-indigo-400 flex items-center gap-1 transition">
+                  <i data-lucide="edit-3" class="w-3 h-3"></i> Edit
+                </button>
+                <button onclick="deleteVariation(${vIdx})" class="text-slate-500 hover:text-rose-400 transition" title="Delete variation">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1 font-mono text-xs text-indigo-200">
+              ${renderTokenSpans(altMoves)}
+            </div>
+          </div>
+        `);
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderTokenSpans(tokens) {
+      if (!tokens || !tokens.length) return '<span class="text-slate-600 italic text-[11px]">No moves recorded</span>';
+      return tokens.map((m, i) => {
+        const moveNum = Math.floor(i / 2) + 1;
+        const prefix = (i % 2 === 0) ? `${moveNum}.` : `${moveNum}...`;
+        return `
+          <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px]">
+            <span class="text-slate-500 text-[10px]">${prefix}</span>
+            <span class="font-bold">${m}</span>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function deleteVariation(vIdx) {
+      const p = state.currentChapterSums[state.currentSumIdx];
+      if (!p || !p.alternatives) return;
+
+      customConfirm("Delete Variation", `Delete Variation #${vIdx + 2}?`, async () => {
+        p.alternatives.splice(vIdx, 1);
+        renderVariationsList();
+        loadStudySum(state.currentSumIdx);
+        await saveReorderedSumsToSupabase(false);
+        showToast("Variation removed!", "success");
+      });
+    }
+
+    // ANSWER RECORDING MODE
+    function enterAnswerRecordMode(targetIndex = 0) {
+      state.isRecordMode = true;
+      state.recordTargetIndex = targetIndex;
+      const p = state.currentChapterSums[state.currentSumIdx];
+
+      state.recordGame = new Chess(p.fen);
+      state.recordedMoves = [];
+
+      state.studyBoard.orientation(state.recordGame.turn() === 'w' ? 'white' : 'black');
+      state.studyBoard.position(p.fen, false);
+      clearSelection();
+
+      const label = targetIndex === 0 ? 'MAIN ANSWER' : `VARIATION #${targetIndex + 1}`;
+      $('#mode-pill').removeClass('bg-emerald-500/20 text-emerald-400 border-emerald-500/30').addClass('bg-amber-500/20 text-amber-400 border-amber-500/40');
+      $('#mode-pill span.w-1.5').removeClass('bg-emerald-400').addClass('bg-amber-400');
+      $('#mode-text').text(`RECORDING ${label}`);
+
+      $('#board-container-el').addClass('recording-active-border');
+      $('#normal-actions-panel').addClass('hidden');
+      $('#record-actions-panel').removeClass('hidden');
+
+      $('#save-record-btn-text').text(`Overwrite ${targetIndex === 0 ? 'Main Answer' : 'Variation'}`);
+      $('#study-status-msg').html(`<b>Recording ${label}!</b> Drag pieces on the board to record the winning line.`);
+
+      updateTurnDisplay(state.recordGame.turn());
+      showToast(`Recording mode active for ${label}`, "amber");
+    }
+
+    function enterNewVariationRecordMode() {
+      const p = state.currentChapterSums[state.currentSumIdx];
+      if (!p.alternatives) p.alternatives = [];
+      const newVarIndex = p.alternatives.length + 1;
+      enterAnswerRecordMode(newVarIndex);
+    }
+
+    function cancelAnswerRecordMode() {
+      state.isRecordMode = false;
+      state.recordTargetIndex = -1;
+
+      $('#mode-pill').removeClass('bg-amber-500/20 text-amber-400 border-amber-500/40').addClass('bg-emerald-500/20 text-emerald-400 border-emerald-500/30');
+      $('#mode-pill span.w-1.5').removeClass('bg-amber-400').addClass('bg-emerald-400');
+      $('#mode-text').text('Test Solve');
+
+      $('#board-container-el').removeClass('recording-active-border');
+      $('#record-actions-panel').addClass('hidden');
+      $('#normal-actions-panel').removeClass('hidden');
+
+      loadStudySum(state.currentSumIdx);
+      showToast("Exited recording mode.", "info");
+    }
+
+    function updateTurnDisplay(turn) {
+      $('#turn-indicator').text(turn === 'w' ? 'White to Move' : 'Black to Move');
+      $('#turn-dot').css('background-color', turn === 'w' ? '#ffffff' : '#1e293b');
+    }
+
+    // 2. TOGGLE SIDE TO MOVE (White to Move ⇄ Black to Move)
+    function toggleSideToMove() {
+      const currentFen = state.studyGame.fen();
+      const parts = currentFen.split(' ');
+      parts[1] = (parts[1] === 'w') ? 'b' : 'w';
+      const newFen = parts.join(' ');
+
+      const sum = state.currentChapterSums[state.currentSumIdx];
+      if (sum) {
+        sum.fen = newFen;
+        loadStudySum(state.currentSumIdx);
+        saveReorderedSumsToSupabase(false);
+        showToast(`Side to move switched to ${parts[1] === 'w' ? 'White' : 'Black'}!`, "info");
+      }
+    }
+
+    function handleRecordedMove(source, target, promoPiece = 'q') {
+      const move = state.recordGame.move({ from: source, to: target, promotion: promoPiece });
+      if (!move) return 'snapback';
+
+      state.recordedMoves.push(move.san);
+      updateTurnDisplay(state.recordGame.turn());
+
+      const label = state.recordTargetIndex === 0 ? 'Main' : 'Variation';
+      $('#study-status-msg').html(`Recorded: <b class="text-amber-400 font-mono">${move.san}</b> (${state.recordedMoves.length} moves). Click <b class="text-emerald-400">Overwrite ${label}</b> when done.`);
+      return null;
+    }
+
+    function undoLastRecordedMove() {
+      if (!state.isRecordMode || !state.recordedMoves.length) return;
+      state.recordGame.undo();
+      state.recordedMoves.pop();
+      state.studyBoard.position(state.recordGame.fen(), false);
+      updateTurnDisplay(state.recordGame.turn());
+      clearSelection();
+      showToast("Undid last move", "info");
+    }
+
+    async function saveRecordedAnswerToSupabase() {
+      if (!state.recordedMoves.length) {
+        return showToast("Please play at least 1 move on the board to save.", "error");
+      }
+
+      const p = state.currentChapterSums[state.currentSumIdx];
+      if (!p.alternatives) p.alternatives = [];
+
+      if (state.recordTargetIndex === 0) {
+        p.solution = [...state.recordedMoves];
+      } else {
+        const altIdx = state.recordTargetIndex - 1;
+        if (altIdx < p.alternatives.length) {
+          p.alternatives[altIdx] = [...state.recordedMoves];
+        } else {
+          p.alternatives.push([...state.recordedMoves]);
+        }
+      }
+
+      showToast("Overwriting answer in Supabase...", "info");
+      await saveReorderedSumsToSupabase(false);
+
+      state.isRecordMode = false;
+      state.recordTargetIndex = -1;
+      $('#mode-pill').removeClass('bg-amber-500/20 text-amber-400 border-amber-500/40').addClass('bg-emerald-500/20 text-emerald-400 border-emerald-500/30');
+      $('#mode-pill span.w-1.5').removeClass('bg-amber-400').addClass('bg-emerald-400');
+      $('#mode-text').text('Test Solve');
+      $('#board-container-el').removeClass('recording-active-border');
+      $('#record-actions-panel').addClass('hidden');
+      $('#normal-actions-panel').removeClass('hidden');
+
+      loadStudySum(state.currentSumIdx);
+      showToast("✓ Answer overwritten & saved to cloud!", "success");
+    }
+
+    // 4. LICHESS BOARD EDITOR (DISABLED BY DEFAULT)
+    function toggleEditorPalette() {
+      state.isEditorActive = !state.isEditorActive;
+      const btn = $('#editor-toggle-btn');
+      if (state.isEditorActive) {
+        $('#black-palette-container, #white-palette-container').removeClass('hidden');
+        btn.removeClass('text-slate-400').addClass('text-sky-400 font-bold');
+        showToast("Board Editor active: click/drag pieces to edit.", "info");
+      } else {
+        $('#black-palette-container, #white-palette-container').addClass('hidden');
+        btn.removeClass('text-sky-400 font-bold').addClass('text-slate-400');
+        selectEditorPiece(null);
+      }
+    }
+
+    function selectEditorPiece(pieceCode) {
+      state.selectedEditorPiece = pieceCode;
+      $('.palette-btn').removeClass('active-piece');
+      if (pieceCode === null) {
+        $('.palette-btn[data-tool="hand"]').addClass('active-piece');
+      } else if (pieceCode === 'trash') {
+        $('.palette-btn[data-tool="trash"]').addClass('active-piece');
+      } else {
+        $(`.palette-btn:contains("${getUnicodePiece(pieceCode)}")`).addClass('active-piece');
+      }
+    }
+
+    function getUnicodePiece(code) {
+      const map = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+      return map[code] || code;
+    }
+
+    function handleEditorSquareClick(sq) {
+      if (!state.selectedEditorPiece) return false;
+      const fen = state.studyGame.fen();
+      const parts = fen.split(' ');
+      const rows = parts[0].split('/');
+
+      const fileIdx = sq.charCodeAt(0) - 97;
+      const rankIdx = 8 - parseInt(sq[1], 10);
+
+      let expanded = '';
+      for (let ch of rows[rankIdx]) {
+        if (!isNaN(ch)) expanded += '1'.repeat(parseInt(ch, 10));
+        else expanded += ch;
+      }
+
+      let arr = expanded.split('');
+      if (state.selectedEditorPiece === 'trash') {
+        arr[fileIdx] = '1';
+      } else {
+        arr[fileIdx] = state.selectedEditorPiece;
+      }
+
+      let compressed = '';
+      let emptyCount = 0;
+      for (let ch of arr) {
+        if (ch === '1') {
+          emptyCount++;
+        } else {
+          if (emptyCount > 0) { compressed += emptyCount; emptyCount = 0; }
+          compressed += ch;
+        }
+      }
+      if (emptyCount > 0) compressed += emptyCount;
+      rows[rankIdx] = compressed;
+      parts[0] = rows.join('/');
+
+      const newFen = parts.join(' ');
+      state.studyGame = new Chess(newFen);
+      state.studyBoard.position(newFen, false);
+      updateFenFeeder(newFen);
+      triggerEngineAnalysis();
+      return true;
+    }
+
+    function updateFenFeeder(fen) {
+      $('#fen-feeder-input').val(fen);
+    }
+
+    function copyCurrentFen() {
+      const fen = $('#fen-feeder-input').val();
+      navigator.clipboard.writeText(fen);
+      showToast("FEN copied to clipboard!", "success");
+    }
+
+    function applyFenFromFeeder() {
+      const fen = $('#fen-feeder-input').val().trim();
+      try {
+        const testGame = new Chess(fen);
+        state.studyGame = testGame;
+        state.studyBoard.position(fen, false);
+        const turn = state.studyGame.turn();
+        updateTurnDisplay(turn);
+        updateCoordinates(turn === 'w' ? 'white' : 'black');
+        triggerEngineAnalysis();
+        showToast("Position loaded from FEN!", "success");
+      } catch(e) {
+        showToast("Invalid FEN string!", "error");
+      }
+    }
+
+    // 4. "SAVE POS" CREATES A BRAND NEW SUM IN THE CHAPTER
+    async function savePositionAsNewSum() {
+      const fen = state.studyGame.fen();
+      const currentChapterTitle = state.chaptersList[state.activeChapterIdx];
+      const newNum = state.currentChapterSums.length + 1;
+
+      const newSum = {
+        title: `${currentChapterTitle} #${newNum}`,
+        fen: fen,
+        solution: [],
+        alternatives: []
+      };
+
+      state.currentChapterSums.push(newSum);
+      state.currentSumIdx = state.currentChapterSums.length - 1;
+
+      renderSumsList();
+      loadStudySum(state.currentSumIdx);
+
+      showToast(`Saving new Sum #${newNum} to Supabase...`, "info");
+      await saveReorderedSumsToSupabase(false);
+      showToast(`✓ New Sum #${newNum} created & synced with Realtime!`, "success");
+    }
+
+    // 3. STEPPER CONTROLS (Move Back & Move Fwd)
+    function stepMoveBack() {
+      if (state.moveIndex > 0) {
+        state.studyGame.undo();
+        state.moveIndex--;
+        state.studyBoard.position(state.studyGame.fen(), false);
+        updateTurnDisplay(state.studyGame.turn());
+        updateFenFeeder(state.studyGame.fen());
+        triggerEngineAnalysis();
+      }
+    }
+
+    function stepMoveForward() {
+      const activeLine = state.activeMatchingLines[0] || state.solutionMoves;
+      if (activeLine && state.moveIndex < activeLine.length) {
+        const nextSan = activeLine[state.moveIndex];
+        const move = state.studyGame.move(nextSan, { sloppy: true });
+        if (move) {
+          state.moveIndex++;
+          state.studyBoard.position(state.studyGame.fen(), false);
+          updateTurnDisplay(state.studyGame.turn());
+          updateFenFeeder(state.studyGame.fen());
+          triggerEngineAnalysis();
+        }
+      }
+    }
+
+    // 2. STOCKFISH ENGINE: EVALUATES BY WHOSE TURN IT IS (DEPTH ENGINE)
+    function initStockfishWorker() {
+      if (state.stockfishWorker) return;
+      try {
+        const workerScript = `importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');`;
+        const blob = new Blob([workerScript], { type: 'application/javascript' });
+        state.stockfishWorker = new Worker(URL.createObjectURL(blob));
+
+        state.stockfishWorker.onmessage = function(e) {
+          handleEngineMessage(typeof e.data === 'string' ? e.data : '');
+        };
+
+        state.stockfishWorker.postMessage('uci');
+        state.stockfishWorker.postMessage('isready');
+      } catch(err) {
+        console.warn("Stockfish worker could not be initialized:", err);
+      }
+    }
+
+    function toggleStockfishEngine() {
+      state.engineEnabled = !state.engineEnabled;
+      const btn = $('#engine-toggle-btn');
+      const icon = $('#engine-toggle-icon');
+      const label = $('#engine-toggle-label');
+
+      if (state.engineEnabled) {
+        initStockfishWorker();
+        btn.removeClass('bg-slate-800 text-slate-400 border-slate-700').addClass('bg-emerald-500 text-slate-950 border-emerald-400');
+        icon.text('✓');
+        label.text('Engine On');
+        triggerEngineAnalysis();
+        showToast("Stockfish Engine analysis activated!", "success");
+      } else {
+        btn.removeClass('bg-emerald-500 text-slate-950 border-emerald-400').addClass('bg-slate-800 text-slate-400 border-slate-700');
+        icon.text('✕');
+        label.text('Engine Off');
+        if (state.stockfishWorker) state.stockfishWorker.postMessage('stop');
+        $('#engine-eval-score').text('+0.0').removeClass('text-emerald-400 text-rose-400 text-amber-300').addClass('text-slate-300');
+        $('#engine-depth-display').text('(Depth 0)');
+        $('#engine-pv-line').html('<span class="text-slate-500 italic">Engine paused. Click toggle to run analysis.</span>');
+      }
+    }
+
+    function triggerEngineAnalysis() {
+      if (!state.engineEnabled || !state.stockfishWorker) return;
+      const fen = state.studyGame.fen();
+      state.stockfishWorker.postMessage('stop');
+      state.stockfishWorker.postMessage(`position fen ${fen}`);
+      state.stockfishWorker.postMessage('go depth 18');
+      $('#engine-pv-line').html('<span class="text-amber-400 italic">Calculating top engine lines for ' + (state.studyGame.turn() === 'w' ? 'White' : 'Black') + '...</span>');
+    }
+
+    function evaluateCurrentPosition() {
+      if (!state.engineEnabled) toggleStockfishEngine();
+      else triggerEngineAnalysis();
+    }
+
+    function handleEngineMessage(line) {
+      if (line.includes('depth') && line.includes('score')) {
+        const depthMatch = line.match(/depth\s+(\d+)/);
+        if (depthMatch) {
+          state.currentDepth = depthMatch[1];
+          $('#engine-depth-display').text(`(Depth ${state.currentDepth})`);
+        }
+
+        const cpMatch = line.match(/score\s+cp\s+(-?\d+)/);
+        const mateMatch = line.match(/score\s+mate\s+(-?\d+)/);
+        const isBlackTurn = state.studyGame.turn() === 'b';
+
+        if (cpMatch) {
+          let cp = parseInt(cpMatch[1], 10);
+          // Convert to White-centric standard score
+          let whiteCentric = isBlackTurn ? -cp : cp;
+          const score = (whiteCentric / 100).toFixed(1);
+          state.currentEval = (whiteCentric >= 0 ? '+' : '') + score;
+          $('#engine-eval-score').text(state.currentEval)
+            .removeClass('text-slate-300 text-emerald-400 text-rose-400 text-amber-300')
+            .addClass(whiteCentric >= 0 ? 'text-emerald-400' : 'text-rose-400');
+        } else if (mateMatch) {
+          let m = parseInt(mateMatch[1], 10);
+          let whiteCentricMate = isBlackTurn ? -m : m;
+          state.currentEval = (whiteCentricMate > 0 ? '+M' : '-M') + Math.abs(whiteCentricMate);
+          $('#engine-eval-score').text(state.currentEval)
+            .removeClass('text-slate-300 text-emerald-400 text-rose-400')
+            .addClass('text-amber-300');
+        }
+
+        const pvMatch = line.match(/\spv\s+(.+)$/);
+        if (pvMatch) {
+          const rawMoves = pvMatch[1].split(' ').slice(0, 10);
+          const tempGame = new Chess(state.studyGame.fen());
+          const sanTokens = [];
+          for (let uci of rawMoves) {
+            const m = tempGame.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+            if (m) sanTokens.push(m.san);
+          }
+          if (sanTokens.length > 0) {
+            // If Black is to move, prefix PV with 1...
+            let prefix = isBlackTurn ? '1... ' : '1. ';
+            $('#engine-pv-line').text(prefix + formatMoveTokens(sanTokens));
+          }
+        }
+      }
+    }
+
+    // 7. OUTSIDE COORDINATES FLIP HANDLER
+    function updateCoordinates(orientation) {
+      if (orientation === 'black') {
+        $('#rank-labels').html('<span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>');
+        $('#file-labels').html('<span>h</span><span>g</span><span>f</span><span>e</span><span>d</span><span>c</span><span>b</span><span>a</span>');
+      } else {
+        $('#rank-labels').html('<span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>');
+        $('#file-labels').html('<span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>');
+      }
+    }
+
+    function flipBoard() {
+      if (!state.studyBoard) return;
+      state.studyBoard.flip();
+      clearSelection();
+      updateCoordinates(state.studyBoard.orientation());
+    }
+
+    function removeHighlights() {
+      $('#study-board .square-55d63').removeClass('highlight-selected highlight-hint highlight-piece-hint');
+    }
+
+    function highlightSquare(sq, cls) {
+      $(`#study-board .square-${sq}`).addClass(cls);
+    }
+
+    function selectSquare(sq) {
+      removeHighlights();
+      state.selectedSquare = sq;
+      highlightSquare(sq, 'highlight-selected');
+      const game = state.isRecordMode ? state.recordGame : state.studyGame;
+      const moves = game.moves({ square: sq, verbose: true });
+      moves.forEach(m => highlightSquare(m.to, 'highlight-hint'));
+    }
+
+    function clearSelection() {
+      state.selectedSquare = null;
+      removeHighlights();
+    }
+
+    function reapplyHighlights() {
+      if (!state.selectedSquare) return;
+      highlightSquare(state.selectedSquare, 'highlight-selected');
+      const game = state.isRecordMode ? state.recordGame : state.studyGame;
+      const moves = game.moves({ square: state.selectedSquare, verbose: true });
+      moves.forEach(m => highlightSquare(m.to, 'highlight-hint'));
+    }
+
+    // MULTI-VARIATION SOLVER & AUTOMATIC COORDINATE FLIP
+    function loadStudySum(idx) {
+      if (!state.currentChapterSums.length) return;
+      if (state.isRecordMode) cancelAnswerRecordMode();
+
+      if (idx < 0) idx = state.currentChapterSums.length - 1;
+      if (idx >= state.currentChapterSums.length) idx = 0;
+      state.currentSumIdx = idx;
+
+      clearSelection();
+      dismissGenericPopup();
+
+      $('#study-sum-counter').text(`Sum #${idx + 1} / ${state.currentChapterSums.length}`);
+      $('#active-sum-title').text(`Sum #${idx + 1}`);
+
+      const sum = state.currentChapterSums[idx];
+      state.solutionMoves = sum.solution || [];
+      state.moveIndex = 0;
+      state.studyGame = new Chess(sum.fen);
+
+      state.activeMatchingLines = [
+        sum.solution || [],
+        ...(sum.alternatives || [])
+      ].filter(l => l && l.length > 0);
+
+      const turn = state.studyGame.turn();
+      const orientation = turn === 'w' ? 'white' : 'black';
+
+      $('#turn-indicator').text(turn === 'w' ? 'White to Move' : 'Black to Move');
+      $('#turn-dot').css('background-color', turn === 'w' ? '#ffffff' : '#1e293b');
+      $('#study-status-msg').html('Tap or drag pieces to test. Click <b class="text-amber-400 ml-1">Edit Main</b> or <b class="text-amber-400 ml-1">+ Add 2nd Var</b> to manage answers!');
+
+      renderVariationsList();
+      updateCoordinates(orientation);
+      updateFenFeeder(sum.fen);
+      triggerEngineAnalysis();
+
+      if (!state.studyBoard) {
+        state.studyBoard = Chessboard('study-board', {
+          position: sum.fen,
+          orientation: orientation,
+          draggable: true,
+          showNotation: false,
+          pieceTheme: PIECE_THEME,
+          onDragStart: (source, piece) => {
+            if (state.selectedEditorPiece) return false;
+            if (state.isRecordMode) {
+              const curTurn = state.recordGame.turn();
+              if ((curTurn === 'w' && piece.search(/^b/) !== -1) || (curTurn === 'b' && piece.search(/^w/) !== -1)) return false;
+              return !state.recordGame.game_over();
+            }
+            if (state.studyGame.game_over()) return false;
+            if ((state.studyGame.turn() === 'w' && piece.search(/^b/) !== -1) || (state.studyGame.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
+          },
+          onDrop: (source, target) => {
+            state.lastTapHandledTime = Date.now();
+            if (source === target || target === 'offboard') {
+              handleSquareTap(source);
+              return 'snapback';
+            }
+            const game = state.isRecordMode ? state.recordGame : state.studyGame;
+            const moves = game.moves({ square: source, verbose: true });
+            const targetMove = moves.find(m => m.to === target);
+            if (targetMove && (targetMove.flags.includes('p') || targetMove.flags.includes('cp'))) {
+              state.pendingPromotion = { source, target };
+              $('#promotion-modal').removeClass('hidden').css('display', 'flex');
+              return 'snapback';
+            }
+            clearSelection();
+            return handleStudyMove(source, target, 'q');
+          },
+          onSnapEnd: () => {
+            const game = state.isRecordMode ? state.recordGame : state.studyGame;
+            if (state.studyBoard) state.studyBoard.position(game.fen(), false);
+            updateFenFeeder(game.fen());
+            triggerEngineAnalysis();
+            reapplyHighlights();
+          },
+          onSnapbackEnd: () => reapplyHighlights()
+        });
+      } else {
+        state.studyBoard.orientation(orientation);
+        state.studyBoard.position(sum.fen, false);
+      }
+
+      renderSumsList();
+      setTimeout(() => { if (state.studyBoard) state.studyBoard.resize(); }, 120);
+    }
+
+    function resetStudySum() {
+      if (state.isRecordMode) {
+        const p = state.currentChapterSums[state.currentSumIdx];
+        state.recordGame = new Chess(p.fen);
+        state.recordedMoves = [];
+        state.studyBoard.position(p.fen, false);
+        updateTurnDisplay(state.recordGame.turn());
+        updateFenFeeder(p.fen);
+        $('#study-status-msg').html('Board reset to start. Play moves to record this line.');
+        return;
+      }
+      loadStudySum(state.currentSumIdx);
+    }
+
+    function nextStudySum() { loadStudySum(state.currentSumIdx + 1); }
+    function prevStudySum() { loadStudySum(state.currentSumIdx - 1); }
+
+    function handleSquareTap(sq) {
+      if (state.selectedEditorPiece) {
+        handleEditorSquareClick(sq);
+        return;
+      }
+
+      const game = state.isRecordMode ? state.recordGame : state.studyGame;
+      if (game.game_over()) return;
+
+      const piece = game.get(sq);
+
+      if (!state.selectedSquare) {
+        if (piece && piece.color === game.turn()) selectSquare(sq);
+        return;
+      }
+      if (state.selectedSquare === sq) { clearSelection(); return; }
+      if (piece && piece.color === game.turn()) { selectSquare(sq); return; }
+
+      const moves = game.moves({ square: state.selectedSquare, verbose: true });
+      const targetMove = moves.find(m => m.to === sq);
+
+      if (targetMove) {
+        const src = state.selectedSquare;
+        clearSelection();
+        if (targetMove.flags.includes('p') || targetMove.flags.includes('cp')) {
+          state.pendingPromotion = { source: src, target: sq };
+          $('#promotion-modal').removeClass('hidden').css('display', 'flex');
+        } else {
+          handleStudyMove(src, sq, 'q');
+          if (state.studyBoard) state.studyBoard.position(game.fen(), false);
+        }
+      } else {
+        clearSelection();
+      }
+    }
+
+    function handleStudyMove(source, target, promoPiece = 'q') {
+      if (state.isRecordMode) {
+        return handleRecordedMove(source, target, promoPiece);
+      }
+
+      const move = state.studyGame.move({ from: source, to: target, promotion: promoPiece });
+      if (!move) return 'snapback';
+
+      const candidateSan = cleanSan(move.san);
+
+      const matchingLines = state.activeMatchingLines.filter(line => {
+        return line[state.moveIndex] && cleanSan(line[state.moveIndex]) === candidateSan;
+      });
+
+      if (matchingLines.length === 0) {
+        state.studyGame.undo();
+        const expectedExample = (state.activeMatchingLines[0] && state.activeMatchingLines[0][state.moveIndex]) || 'Winning move';
+        showGenericPopup('✕', 'Incorrect move', `Expected: ${expectedExample}`, 'bg-rose-500 text-slate-950');
+        setTimeout(() => dismissGenericPopup(), 1200);
+        $('#study-status-msg').html(`❌ <b class="text-rose-400 font-mono">${move.san}</b> is incorrect. Try another variation!`);
+        if (state.studyBoard) state.studyBoard.position(state.studyGame.fen(), false);
+        return 'snapback';
+      }
+
+      state.activeMatchingLines = matchingLines;
+      state.moveIndex++;
+      updateFenFeeder(state.studyGame.fen());
+      triggerEngineAnalysis();
+
+      const isLineComplete = state.activeMatchingLines.some(l => state.moveIndex >= l.length);
+      if (state.studyGame.in_checkmate() || isLineComplete) {
+        onSumSolved();
+        return;
+      }
+
+      $('#study-status-msg').html(`✅ <b class="text-emerald-400 font-mono">${move.san}</b> is correct! Opponent responding...`);
+
+      setTimeout(() => {
+        const nextSan = state.activeMatchingLines[0][state.moveIndex];
+        if (nextSan) {
+          const oppMove = state.studyGame.move(nextSan, { sloppy: true });
+          if (oppMove) {
+            state.studyBoard.position(state.studyGame.fen(), false);
+            state.moveIndex++;
+            updateTurnDisplay(state.studyGame.turn());
+            updateFenFeeder(state.studyGame.fen());
+            triggerEngineAnalysis();
+
+            const isNowComplete = state.activeMatchingLines.some(l => state.moveIndex >= l.length);
+            if (state.studyGame.in_checkmate() || isNowComplete) {
+              onSumSolved();
+            } else {
+              $('#study-status-msg').html('Your turn for the next winning move!');
+            }
+          } else {
+            onSumSolved();
+          }
+        } else {
+          onSumSolved();
+        }
+      }, 400);
+    }
+
+    function onSumSolved() {
+      const wish = successWishes[Math.floor(Math.random() * successWishes.length)];
+      showGenericPopup('✓', wish, 'Pattern correctly solved!', 'bg-emerald-500 text-slate-950');
+      $('#study-status-msg').html('🎉 <b class="text-emerald-400">Sum Solved!</b> Valid variation executed.');
+
+      if (state.currentSumIdx + 1 < state.currentChapterSums.length) {
+        setTimeout(() => {
+          dismissGenericPopup();
+          loadStudySum(state.currentSumIdx + 1);
+        }, 1300);
+      }
+    }
+
+    function giveSuperHint() {
+      const expected = (state.activeMatchingLines[0] && state.activeMatchingLines[0][state.moveIndex]) || (state.solutionMoves && state.solutionMoves[0]);
+      if (expected) {
+        const moves = state.studyGame.moves({ verbose: true });
+        const matched = moves.find(m => cleanSan(m.san) === cleanSan(expected));
+        const fromSq = matched ? matched.from : expected.slice(0, 2);
+        removeHighlights();
+        if (fromSq) {
+          highlightSquare(fromSq, 'highlight-piece-hint');
+          showGenericPopup('💡', 'Super User Hint', `Winning move starts at <b>${fromSq.toUpperCase()}</b> (Expected: ${expected})`, 'bg-amber-400 text-blue-950', 'Okay');
+        }
+      }
+    }
+
+    function deleteChapterByTitle(chapterName) {
+      const data = getChapterData(state.selectedLevel, chapterName);
+      const titleToDelete = data ? data.rawTitle : chapterName;
+
+      customConfirm("Delete from Supabase", `Permanently delete "${chapterName}" from Level ${state.selectedLevel}?`, async () => {
+        try {
+          await supabaseClient
+            .from('studies')
+            .delete()
+            .ilike('category', `%Level ${state.selectedLevel}%`)
+            .or(`title.eq."${titleToDelete}",title.ilike."%${normalizeTitle(chapterName)}%"`);
+
+          showToast(`Deleted "${chapterName}" from Level ${state.selectedLevel}`, "success");
+          await fetchCloudStudies(true);
+        } catch(err) {
+          showToast("Delete error: " + err.message, "error");
+        }
+      });
+    }
+
+    function deleteActiveChapterFromSupabase() {
+      if (state.activeChapterIdx === null) return;
+      const title = state.chaptersList[state.activeChapterIdx];
+      deleteChapterByTitle(title);
+      exitStudyPractice();
+    }
+
+    function openAddStudyModal() {
+      $('#modal-target-level').val(state.selectedLevel);
+      $('#modal-chapter-number').val('');
+      $('#modal-chapter-title').val('');
+      $('#modal-tips').val('');
+      $('#modal-pgn-text').val('');
+      $('#add-study-modal').removeClass('hidden');
+    }
+
+    function closeAddStudyModal() {
+      $('#add-study-modal').addClass('hidden');
+    }
+
+    function handleModalFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        $('#modal-pgn-text').val(evt.target.result);
+        if (!$('#modal-chapter-title').val()) {
+          const clean = file.name.replace(/\.[^/.]+$/, "").replace(/[_\s-]+/g, ' ');
+          $('#modal-chapter-title').val(clean);
+        }
+        showToast("Loaded PGN file into editor", "info");
+      };
+      reader.readAsText(file);
+    }
+
+    // 6. SAVE TO SUPABASE USING EXACT SCHEMA COLUMNS (chapter_number & tips)
+    async function saveNewStudyToSupabase() {
+      const lvl = $('#modal-target-level').val();
+      const chapNum = $('#modal-chapter-number').val();
+      const title = $('#modal-chapter-title').val().trim();
+      const tipsVal = $('#modal-tips').val().trim();
+      const pgn = $('#modal-pgn-text').val().trim();
+
+      if (!title || !pgn) {
+        return showToast("Please provide both chapter title and PGN content.", "error");
+      }
+
+      const btn = $('#modal-save-btn');
+      btn.prop('disabled', true).text('Saving...');
+
+      try {
+        const category = `Studies/Level ${lvl}`;
+        const payload = {
+          title: title,
+          pgn_text: pgn,
+          category: category,
+          chapter_number: chapNum ? parseInt(chapNum, 10) : null,
+          tips: tipsVal || null
+        };
+
+        const { error } = await supabaseClient
+          .from('studies')
+          .upsert([payload], { onConflict: 'title, category' });
+
+        if (error) throw error;
+
+        showToast(`Saved "${title}" to ${category}!`, "success");
+        closeAddStudyModal();
+        broadcastLiveUpdate();
+        await fetchCloudStudies(false);
+      } catch(err) {
+        showToast("Error: " + err.message, "error");
+      } finally {
+        btn.prop('disabled', false).text('Save to Supabase');
+      }
+    }
+
+    function openStudyPractice(chapterIdx) {
+      state.activeChapterIdx = chapterIdx;
+      const chapterTitle = state.chaptersList[chapterIdx];
+
+      $('#study-active-chapter-title').text(chapterTitle);
+      $('#study-level-badge').text(`Level ${state.selectedLevel}`);
+      $('#studies-grid-screen').addClass('hidden');
+      $('#study-practice-screen').removeClass('hidden');
+
+      const data = getChapterData(state.selectedLevel, chapterTitle);
+      state.currentChapterSums = data && data.puzzles.length > 0 ? data.puzzles : [
+        { title: `${chapterTitle} #1`, fen: 'r1bqk2r/pppp1ppp/2n5/4p3/1bB1n3/5N2/PPPP1PPP/RNBQR1K1 w kq - 0 6', solution: ['Bxf7+'] }
+      ];
+
+      state.currentSumIdx = 0;
+      renderSumsList();
+      loadStudySum(0);
+    }
+
+    function exitStudyPractice() {
+      if (state.engineEnabled) toggleStockfishEngine();
+      $('#study-practice-screen').addClass('hidden');
+      $('#studies-grid-screen').removeClass('hidden');
+      renderStudiesGrid();
+    }
+
+    $(document).ready(() => {
+      lucide.createIcons();
+      fetchCloudStudies(false);
+
+      $('#popup-action-btn').on('click', dismissGenericPopup);
+
+      $('.promo-choice-btn').on('click', function() {
+        const piece = $(this).attr('data-piece');
+        $('#promotion-modal').addClass('hidden').css('display', 'none');
+        if (state.pendingPromotion) {
+          const { source, target } = state.pendingPromotion;
+          state.pendingPromotion = null;
+          handleStudyMove(source, target, piece);
+          const game = state.isRecordMode ? state.recordGame : state.studyGame;
+          if (state.studyBoard) state.studyBoard.position(game.fen(), false);
+        }
+      });
+
+      const boardEl = document.getElementById('study-board');
+      if (boardEl) {
+        let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+        boardEl.addEventListener('touchstart', e => {
+          const t = e.touches[0];
+          touchStartX = t.clientX; touchStartY = t.clientY; touchStartTime = Date.now();
+        }, { passive: true });
+
+        boardEl.addEventListener('touchend', e => {
+          const t = e.changedTouches[0];
+          const dist = Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY);
+          const duration = Date.now() - touchStartTime;
+          if (dist < 12 && duration < 400) {
+            const el = document.elementFromPoint(t.clientX, t.clientY);
+            if (!el) return;
+            const sqEl = el.closest('.square-55d63');
+            if (sqEl) {
+              const sq = sqEl.getAttribute('data-square');
+              if (sq) { state.lastTapHandledTime = Date.now(); handleSquareTap(sq); }
+            }
+          }
+        }, { passive: true });
+
+        boardEl.addEventListener('click', e => {
+          if (Date.now() - (state.lastTapHandledTime || 0) < 400) return;
+          const sqEl = e.target.closest('.square-55d63');
+          if (sqEl) {
+            const sq = sqEl.getAttribute('data-square');
+            if (sq) handleSquareTap(sq);
+          }
+        });
+      }
+
+      $(window).on('resize', () => {
+        if (state.studyBoard) state.studyBoard.resize();
+      });
+
+      // 1. SUPABASE REALTIME LISTENER (ZERO LOCALSTORAGE DELAY)
+      if (supabaseClient) {
+        try {
+          supabaseClient
+            .channel('realtime:studies_super_user')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'studies' }, () => {
+              fetchCloudStudies(true);
+            })
+            .subscribe();
+        } catch(e) {}
+      }
+
+      // Cross-tab broadcast listener
+      try {
+        const bc = new BroadcastChannel('gambit_studies_sync');
+        bc.onmessage = () => { fetchCloudStudies(true); };
+      } catch(e) {}
+    });
+  </script>
+</body>
+</html>

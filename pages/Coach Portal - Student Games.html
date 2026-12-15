@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #050811; color: #f8fafc;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Coach Portal - Student Games Analytics & Pairings | Gambit Chess Academy</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" />
+
+  <style>
+    body { font-family: 'Outfit', sans-serif; background-color: #050811; color: #f8fafc; }
+    .white-1e1d7 { background-color: #e2e8f0 !important; color: #334155; }
+    .black-3c85d { background-color: #475569 !important; color: #e2e8f0; }
+    .board-coord-container {
+      position: relative; padding: 18px 18px 26px 26px; background-color: #0f172a;
+      border-radius: 1.5rem; border: 1px solid rgba(255, 255, 255, 0.1); width: 100%; max-width: 540px;
+    }
+    .board-box { width: 100% !important; aspect-ratio: 1 / 1; }
+    .board-box .chessboard-63f37 { width: 100% !important; height: 100% !important; }
+    .board-file-labels { display: flex; justify-content: space-around; position: absolute; bottom: 6px; left: 26px; right: 18px; color: #94a3b8; font-size: 13px; font-weight: 800; font-family: monospace; }
+    .board-rank-labels { display: flex; flex-direction: column; justify-content: space-around; position: absolute; top: 18px; bottom: 26px; left: 8px; width: 14px; color: #94a3b8; font-size: 13px; font-weight: 800; font-family: monospace; text-align: center; }
+
+    .eval-gauge-track { width: 22px; background: #1e293b; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid rgba(255, 255, 255, 0.1); }
+    .eval-gauge-white { background: #f8fafc; width: 100%; transition: height 0.3s ease; }
+    .eval-gauge-black { background: #0f172a; width: 100%; flex: 1; }
+
+    /* Segmented Buttons */
+    .seg-btn {
+      flex: 1; text-align: center; padding: 6px 12px; font-weight: 700; font-size: 12px;
+      border: 1px solid #cbd5e1; background: #ffffff; color: #334155; transition: all 0.15s ease;
+    }
+    .seg-btn:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+    .seg-btn:last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+    .seg-btn.active {
+      border-color: #4338ca !important; color: #4338ca !important; background: #eef2ff !important;
+      box-shadow: inset 0 0 0 1px #4338ca;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070a14; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#050811] text-slate-100 antialiased">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- COACH TOP NAVIGATION BAR -->
+  <header class="border-b border-slate-800/80 bg-slate-900/95 sticky top-0 z-40 px-4 sm:px-6 py-3 backdrop-blur">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-3">
+        <div class="bg-amber-400 text-blue-950 p-2.5 rounded-2xl font-black text-xl shadow-lg">👑</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide">Coach Portal <span class="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] px-2 py-0.5 rounded-md font-mono">Super User</span></h1>
+            <span id="realtime-status-pill" class="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-md text-[10px] font-mono font-bold flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Supabase Realtime</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Curriculum Management, Games Analytics &amp; Pairings</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="flex items-center bg-slate-950 border border-slate-800 p-1 rounded-2xl text-xs flex-wrap gap-1">
+        <button id="nav-btn-summary" onclick="switchMainView('summary')" class="px-3.5 py-1.5 rounded-xl font-bold bg-indigo-600 text-white shadow transition">
+          📊 Students Activity
+        </button>
+        <button id="nav-btn-all-games" onclick="switchMainView('all-games')" class="px-3.5 py-1.5 rounded-xl font-bold text-slate-400 hover:text-white transition">
+          📜 All Matches &amp; Batches
+        </button>
+        <button id="nav-btn-live-arena" onclick="switchMainView('live-arena')" class="px-3.5 py-1.5 rounded-xl font-bold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>⚡ Live Arena</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openPairingsModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-3.5 py-1.5 rounded-xl text-xs shadow-lg transition active:scale-95 flex items-center gap-1.5">
+          <span>+ Create Pairings</span>
+        </button>
+        <button onclick="window.top.location.href = './index.html'" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+          ❮ Back
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-5 flex-1 space-y-5">
+
+    <!-- =========================================================================
+         VIEW 1: STUDENTS ACTIVITY SUMMARY TABLE (WITH BATCH & STUDENT FILTERS)
+         ========================================================================= -->
+    <div id="view-student-summary" class="space-y-4">
+
+      <!-- Filter Bar for Student Activity (Requirement 3) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+
+          <div class="md:col-span-4">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              1. Student Name / STU-ID Search
+            </label>
+            <input type="text" id="summary-search-input" placeholder="Search name or STU-ID..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 transition" />
+          </div>
+
+          <div class="md:col-span-4">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              2. Batch Filter
+            </label>
+            <select id="summary-batch-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500 transition">
+              <option value="all">All Batches</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4 flex items-center gap-2">
+            <div class="flex-1">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                3. Activity Status
+              </label>
+              <select id="summary-status-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500 transition font-bold">
+                <option value="all">Active Students (All)</option>
+                <option value="with_games">Has Played Matches</option>
+                <option value="no_games">Zero Matches Played</option>
+              </select>
+            </div>
+            <button onclick="clearSummaryFilters()" class="bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-rose-300 font-bold px-4 py-2 rounded-xl text-xs transition h-[34px] mt-auto">
+              Clear
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Activity Summary Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-sm">🎓</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                Student Activity &amp; Games Analytics
+                <span id="active-student-count-badge" class="text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">Active Students Only</span>
+              </h3>
+              <p class="text-[11px] text-slate-400">Total matches, computer bot results, live online matches, and streak tracking.</p>
+            </div>
+          </div>
+          <button onclick="loadStudentsSummaryTable()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+            🔄 Refresh Metrics
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-[560px]">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 bg-slate-950/80 sticky top-0 font-bold border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-3.5">Student ID &amp; Name</th>
+                <th class="py-3 px-3.5">Batch</th>
+                <th class="py-3 px-3.5 text-center">Total Games</th>
+                <th class="py-3 px-3.5 text-center">vs Computer</th>
+                <th class="py-3 px-3.5 text-center">Online PvP</th>
+                <th class="py-3 px-3.5 text-center">Win Rate</th>
+                <th class="py-3 px-3.5">Last Active</th>
+                <th class="py-3 px-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="student-summary-tbody" class="divide-y divide-slate-800/60 font-mono">
+              <tr><td colspan="8" class="py-12 text-center text-slate-500">Loading student activity from database...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         VIEW 2: ADVANCED FILTERABLE ALL MATCHES BROWSER
+         ========================================================================= -->
+    <div id="view-all-games" class="hidden space-y-4">
+
+      <!-- Filter Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+
+          <div class="md:col-span-3">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              1. Student Name Search
+            </label>
+            <input type="text" id="filter-search-input" placeholder="Search name or STU-ID..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-indigo-500 transition" />
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              2. Batch Filter
+            </label>
+            <select id="filter-batch-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500 transition">
+              <option value="all">All Batches</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              3. Date Range Filter
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="filter-date-from" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 font-mono outline-none focus:border-indigo-500 transition" />
+              <input type="date" id="filter-date-to" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 font-mono outline-none focus:border-indigo-500 transition" />
+            </div>
+          </div>
+
+          <div class="md:col-span-2 flex items-center gap-2">
+            <select id="filter-category-select" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500 transition font-bold">
+              <option value="all">All</option>
+              <option value="bot">Bots</option>
+              <option value="pvp">PvP</option>
+            </select>
+            <button onclick="clearAllFilters()" class="bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-rose-300 font-bold px-3 py-2 rounded-xl text-xs transition">
+              Clear
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Matches Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="text-sm">📜</span>
+            <h3 class="text-sm font-extrabold text-white">Complete Game Records</h3>
+            <span id="filtered-games-count" class="text-[10px] bg-slate-950 text-indigo-400 border border-slate-800 px-2.5 py-0.5 rounded-full font-mono font-bold">0 Matches</span>
+          </div>
+          <button onclick="fetchAllGamesTable()" class="text-xs text-indigo-400 hover:text-indigo-300 font-bold transition flex items-center gap-1">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-[540px]">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 bg-slate-950/80 sticky top-0 font-bold border-b border-slate-800">
+              <tr>
+                <th class="py-2.5 px-3">Date</th>
+                <th class="py-2.5 px-3">White (Player)</th>
+                <th class="py-2.5 px-3">Black (Opponent)</th>
+                <th class="py-2.5 px-3">Result</th>
+                <th class="py-2.5 px-3">Total Moves</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="all-games-tbody" class="divide-y divide-slate-800/60 font-mono">
+              <tr><td colspan="6" class="py-10 text-center text-slate-500">Loading game history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- =========================================================================
+         VIEW 3: LIVE ARENA VIEW (WITH COACH FORCE-END CONTROLS - REQUIREMENT 4)
+         ========================================================================= -->
+    <div id="view-live-arena" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Live Matches In Progress</h3>
+              <p class="text-[11px] text-slate-400">Spectate active games, or conclude abandoned games with desired rulings.</p>
+            </div>
+          </div>
+          <button onclick="renderLiveArena()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+            🔄 Refresh Arena
+          </button>
+        </div>
+
+        <div id="live-arena-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="col-span-full py-12 text-center text-slate-500">Scanning for active games in progress...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         VIEW 4: COACH EMBEDDED REVIEW MODAL (WITH ACCURATE RETURN ROUTE - REQ 2)
+         ========================================================================= -->
+    <div id="coach-review-screen" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 px-5 py-3 rounded-2xl shadow">
+        <div class="flex items-center gap-3">
+          <!-- Close button accurately routes back to Live Arena or All Matches -->
+          <button onclick="closeReviewModal()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition active:scale-95">
+            ❮ Close Review
+          </button>
+          <div>
+            <h3 id="review-match-title" class="text-sm font-extrabold text-white leading-tight">Student Match Analysis</h3>
+            <p id="review-match-meta" class="text-[11px] text-slate-400">Live Engine Inspection</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- In-Review Coach Intervention -->
+          <button id="in-review-end-btn" onclick="openEndMatchModal(reviewState.activeReviewId)" class="hidden bg-rose-600/30 hover:bg-rose-600/50 text-rose-300 border border-rose-500/50 font-bold px-3 py-1.5 rounded-xl text-xs transition">
+            ⚙️ Conclude Match (Coach)
+          </button>
+          <span id="review-status-badge" class="px-3 py-1 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono font-bold text-amber-300">Live Spectate</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 flex flex-col items-center w-full space-y-3">
+          <div class="board-coord-container">
+            <div id="review-rank-labels" class="board-rank-labels">
+              <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+            </div>
+            <div id="review-board" class="board-box rounded-xl overflow-hidden border border-slate-700/60 shadow-inner"></div>
+            <div id="review-file-labels" class="board-file-labels">
+              <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+            </div>
+          </div>
+
+          <div class="w-full max-w-[540px] grid grid-cols-5 gap-2">
+            <button onclick="jumpReviewMove(0)" class="bg-slate-900 border border-slate-800 text-slate-300 py-2.5 rounded-xl text-xs font-bold transition">|❮</button>
+            <button onclick="stepReviewMove(-1)" class="bg-slate-900 border border-slate-800 text-slate-300 py-2.5 rounded-xl text-xs font-bold transition">❮</button>
+            <button onclick="stepReviewMove(1)" class="bg-slate-900 border border-slate-800 text-slate-300 py-2.5 rounded-xl text-xs font-bold transition">❯</button>
+            <button onclick="jumpReviewMove(reviewState.movesList.length)" class="bg-slate-900 border border-slate-800 text-slate-300 py-2.5 rounded-xl text-xs font-bold transition">❯|</button>
+            <button onclick="flipReviewBoard()" class="bg-slate-900 border border-slate-800 text-amber-400 py-2.5 rounded-xl text-xs font-bold transition">🔄 Flip</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-xl flex flex-col h-[520px]">
+          <h4 class="text-xs font-extrabold uppercase text-slate-400 mb-2 border-b border-slate-800 pb-2">Annotated Move History</h4>
+          <div class="flex-1 overflow-y-auto pr-1 space-y-1 font-mono text-xs" id="review-moves-container"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- =========================================================================
+       MODAL: COACH FORCE-END / DECIDE MATCH MODAL (REQUIREMENT 4)
+       ========================================================================= -->
+  <div id="end-match-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center relative animate-pop-in">
+      <div class="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3 border border-rose-500/40">
+        ⚙️
+      </div>
+      <h3 class="text-base font-extrabold text-white mb-1">Conclude Match</h3>
+      <p class="text-xs text-slate-400 mb-5">Select official outcome for this discontinued or ongoing match:</p>
+
+      <div class="grid grid-cols-1 gap-2.5 text-xs font-bold">
+        <button onclick="confirmConcludeMatch('1/2-1/2', 'Coach Decision - Draw')" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition">
+          🤝 Declare Draw (1/2-1/2)
+        </button>
+        <button onclick="confirmConcludeMatch('1-0', 'Coach Decision - White Win')" class="w-full py-2.5 bg-emerald-600/30 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 rounded-xl transition">
+          ♔ Award Win to White (1-0)
+        </button>
+        <button onclick="confirmConcludeMatch('0-1', 'Coach Decision - Black Win')" class="w-full py-2.5 bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 rounded-xl transition">
+          ♚ Award Win to Black (0-1)
+        </button>
+        <button onclick="confirmConcludeMatch('*', 'Aborted by Coach')" class="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl shadow transition">
+          ⛔ Abort &amp; Cancel Match
+        </button>
+      </div>
+
+      <button onclick="$('#end-match-modal').addClass('hidden')" class="mt-4 text-xs text-slate-400 hover:text-slate-200 transition font-semibold">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: CREATE PAIRINGS (ACTIVE STUDENTS ONLY - REQUIREMENT 1)
+       ========================================================================= -->
+  <div id="pairings-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 hidden">
+    <div class="bg-white text-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-pop-in">
+
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Create Pairings</h3>
+          <p class="text-[11px] text-slate-500">Showing active students only.</p>
+        </div>
+        <button onclick="closePairingsModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-xs text-slate-700">
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label class="font-bold text-slate-700 text-xs w-44">Time Control (in Min)</label>
+          <div class="flex flex-1 max-w-md" id="modal-time-min-group">
+            <button type="button" class="seg-btn" data-val="1">1</button>
+            <button type="button" class="seg-btn" data-val="3">3</button>
+            <button type="button" class="seg-btn" data-val="5">5</button>
+            <button type="button" class="seg-btn active" data-val="10">10</button>
+            <button type="button" class="seg-btn" data-val="custom">Custom</button>
+          </div>
+        </div>
+        <div id="custom-min-box" class="hidden flex justify-end">
+          <input type="number" id="custom-time-min-input" min="1" max="120" value="15" placeholder="Enter custom mins..." class="w-48 p-2 border border-slate-300 rounded-lg text-xs" />
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label class="font-bold text-slate-700 text-xs w-44">Time Increment (in Sec)</label>
+          <div class="flex flex-1 max-w-md" id="modal-time-inc-group">
+            <button type="button" class="seg-btn" data-val="1">1</button>
+            <button type="button" class="seg-btn" data-val="3">3</button>
+            <button type="button" class="seg-btn active" data-val="5">5</button>
+            <button type="button" class="seg-btn" data-val="10">10</button>
+            <button type="button" class="seg-btn" data-val="custom">Custom</button>
+          </div>
+        </div>
+        <div id="custom-inc-box" class="hidden flex justify-end">
+          <input type="number" id="custom-time-inc-input" min="0" max="60" value="3" placeholder="Enter custom inc (sec)..." class="w-48 p-2 border border-slate-300 rounded-lg text-xs" />
+        </div>
+
+        <div class="flex items-center gap-12 pt-1">
+          <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-700 select-none">
+            <input type="checkbox" id="modal-allow-resign" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-0" />
+            <span>Allow Resign</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-700 select-none">
+            <input type="checkbox" id="modal-allow-draw" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-0" />
+            <span>Allow Draw</span>
+          </label>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/50">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+              <span>▼</span> Initial Position
+            </span>
+            <button type="button" onclick="toggleSetupPositionInput()" class="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+              <span>☵</span> Setup Position (FEN)
+            </button>
+          </div>
+
+          <div id="setup-fen-container" class="hidden">
+            <input type="text" id="initial-fen-input" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+              placeholder="Paste FEN position string here..." class="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white text-slate-800" />
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div id="pairing-preview-board" class="w-28 h-28 rounded-lg overflow-hidden border border-slate-300 shadow-sm"></div>
+            <div class="text-[11px] text-slate-500">
+              <p class="font-bold text-slate-700">Standard Starting Board</p>
+              <p>All pairings generated will start with this exact board position.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <div class="grid grid-cols-12 gap-3 font-bold text-slate-800 text-xs border-b border-slate-100 pb-2">
+            <div class="col-span-5">White</div>
+            <div class="col-span-5">Black</div>
+            <div class="col-span-2 text-right">Actions</div>
+          </div>
+
+          <div id="pairings-rows-container" class="space-y-2.5"></div>
+
+          <button type="button" onclick="addPairingRow()" class="w-full py-2.5 border border-indigo-500/40 text-indigo-600 hover:bg-indigo-50 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+            <span>+</span> Add Pairing
+          </button>
+        </div>
+
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+        <button type="button" onclick="closePairingsModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition">
+          Cancel
+        </button>
+        <button type="button" onclick="executeStartGames()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md transition active:scale-95">
+          Start Games
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://jchcpqbekeimcdpjlmvi.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjaGNwcWJla2VpbWNkcGpsbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NDYyNTQsImV4cCI6MjA5MTQyMjI1NH0.PF1bX5BVjNZrGScO5VsutwO4tZFewX5JO3GjyKUcG5I';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    const PIECE_THEME = 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png';
+
+    let allRawGames = [];
+    let studentsSummaryMap = {};
+    let studentsMasterMap = {}; // Lookup Map: id -> { id, name, batch, status }
+    let activeStudentsList = []; // ONLY Active students (Requirement 1)
+    let batchesList = [];
+    let pairingPreviewBoardObj = null;
+    let pendingModerationMatchId = null;
+
+    // 1. SUPABASE REALTIME INITIALIZER
+    function initSupabaseRealtime() {
+      if (!supabaseClient) return;
+
+      supabaseClient
+        .channel('coach-portal-full-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'online_games' }, (payload) => {
+          if (payload.eventType === 'INSERT') {
+            allRawGames.unshift(payload.new);
+          } else if (payload.eventType === 'UPDATE') {
+            const idx = allRawGames.findIndex(g => g.id === payload.new.id);
+            if (idx !== -1) allRawGames[idx] = payload.new;
+            else allRawGames.unshift(payload.new);
+
+            // If coach is live inspecting this game, apply move instantly
+            if (reviewState.activeReviewId === payload.new.id && payload.new.fen) {
+              reviewState.game.load(payload.new.fen);
+              if (reviewState.board) reviewState.board.position(payload.new.fen, true);
+              renderCoachReviewMovesList();
+            }
+          } else if (payload.eventType === 'DELETE') {
+            allRawGames = allRawGames.filter(g => g.id !== payload.old.id);
+          }
+
+          // Live visual updates without spamming alerts
+          applyAllGamesFilters();
+          renderLiveArena();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'batches' }, () => {
+          loadBatchesDropdown();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, () => {
+          loadStudentsMasterData();
+        })
+        .subscribe((stat) => {
+          if (stat === 'SUBSCRIBED') {
+            $('#realtime-status-pill').removeClass('opacity-50');
+          }
+        });
+    }
+
+    // 2. VIEW SWITCHER
+    function switchMainView(view) {
+      $('#nav-btn-summary, #nav-btn-all-games, #nav-btn-live-arena').removeClass('bg-indigo-600 text-white').addClass('text-slate-400');
+      $('#view-student-summary, #view-all-games, #view-live-arena, #coach-review-screen').addClass('hidden');
+
+      if (view === 'summary') {
+        $('#nav-btn-summary').addClass('bg-indigo-600 text-white').removeClass('text-slate-400');
+        $('#view-student-summary').removeClass('hidden');
+        loadStudentsSummaryTable();
+      } else if (view === 'all-games') {
+        $('#nav-btn-all-games').addClass('bg-indigo-600 text-white').removeClass('text-slate-400');
+        $('#view-all-games').removeClass('hidden');
+        fetchAllGamesTable();
+      } else if (view === 'live-arena') {
+        $('#nav-btn-live-arena').addClass('bg-indigo-600 text-white').removeClass('text-slate-400');
+        $('#view-live-arena').removeClass('hidden');
+        renderLiveArena();
+      }
+    }
+
+    // 3. LOAD ONLY ACTIVE STUDENTS (REQUIREMENT 1)
+    async function loadStudentsMasterData() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('students')
+          .select('id, f_name, l_name, batch, status')
+          .eq('status', 'Active') // Filter out inactive students strictly
+          .order('f_name');
+
+        if (!error && data) {
+          activeStudentsList = data.map(s => ({
+            id: s.id,
+            name: `${s.f_name || ''} ${s.l_name || ''}`.trim() || 'Student',
+            batch: s.batch || 'General Academy',
+            status: s.status
+          }));
+
+          studentsMasterMap = {};
+          activeStudentsList.forEach(s => {
+            studentsMasterMap[s.id] = s;
+          });
+
+          refreshPairingsSelectOptions();
+        }
+      } catch (e) {}
+    }
+
+    // 4. LOAD BATCHES (FROM public.batches)
+    async function loadBatchesDropdown() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient.from('batches').select('*').order('name');
+        if (!error && data) {
+          batchesList = data;
+
+          // Populate both filter dropdowns
+          const selects = $('#filter-batch-select, #summary-batch-select');
+          selects.each(function() {
+            const currentVal = $(this).val();
+            $(this).html('<option value="all">All Batches</option>');
+            batchesList.forEach(b => {
+              $(this).append(`<option value="${b.name}">${b.name} (${b.mode || 'Online'})</option>`);
+            });
+            $(this).val(currentVal || 'all');
+          });
+        }
+      } catch (e) {}
+    }
+
+    // 5. VIEW 1: LOAD & FILTER STUDENTS ACTIVITY SUMMARY TABLE (REQUIREMENT 3)
+    async function loadStudentsSummaryTable() {
+      if (!supabaseClient) return;
+      try {
+        const { data: games } = await supabaseClient
+          .from('online_games')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!games) return;
+
+        studentsSummaryMap = {};
+
+        // Seed exclusively with active students
+        activeStudentsList.forEach(s => {
+          initStudentMetric(s.id, s.name, s.batch);
+        });
+
+        games.forEach(g => {
+          const wId = g.white_id;
+          const bId = g.black_id;
+          const isBotGame = g.id && g.id.startsWith('bot_');
+
+          if (wId && studentsSummaryMap[wId]) {
+            studentsSummaryMap[wId].totalGames++;
+            if (isBotGame) {
+              studentsSummaryMap[wId].botGames++;
+              if (g.result === '1-0') studentsSummaryMap[wId].botWins++;
+            } else {
+              studentsSummaryMap[wId].pvpGames++;
+              if (g.result === '1-0') studentsSummaryMap[wId].pvpWins++;
+            }
+            if (!studentsSummaryMap[wId].lastDate || new Date(g.created_at) > new Date(studentsSummaryMap[wId].lastDate)) {
+              studentsSummaryMap[wId].lastDate = g.created_at;
+            }
+          }
+
+          if (bId && studentsSummaryMap[bId]) {
+            studentsSummaryMap[bId].totalGames++;
+            if (isBotGame) {
+              studentsSummaryMap[bId].botGames++;
+              if (g.result === '0-1') studentsSummaryMap[bId].botWins++;
+            } else {
+              studentsSummaryMap[bId].pvpGames++;
+              if (g.result === '0-1') studentsSummaryMap[bId].pvpWins++;
+            }
+            if (!studentsSummaryMap[bId].lastDate || new Date(g.created_at) > new Date(studentsSummaryMap[bId].lastDate)) {
+              studentsSummaryMap[bId].lastDate = g.created_at;
+            }
+          }
+        });
+
+        applySummaryFilters();
+      } catch (err) {}
+    }
+
+    function initStudentMetric(id, name, batch = 'General Academy') {
+      if (!studentsSummaryMap[id]) {
+        studentsSummaryMap[id] = {
+          id: id,
+          name: name || 'Student',
+          batch: batch,
+          totalGames: 0,
+          botGames: 0,
+          botWins: 0,
+          pvpGames: 0,
+          pvpWins: 0,
+          lastDate: null
+        };
+      }
+    }
+
+    function applySummaryFilters() {
+      const q = ($('#summary-search-input').val() || '').toLowerCase().trim();
+      const batch = $('#summary-batch-select').val();
+      const statusMode = $('#summary-status-select').val();
+
+      const keys = Object.keys(studentsSummaryMap).filter(k => {
+        const s = studentsSummaryMap[k];
+
+        // Name/ID search
+        if (q && !s.name.toLowerCase().includes(q) && !s.id.toLowerCase().includes(q)) return false;
+
+        // Batch filter
+        if (batch !== 'all' && s.batch !== batch) return false;
+
+        // Games status
+        if (statusMode === 'with_games' && s.totalGames === 0) return false;
+        if (statusMode === 'no_games' && s.totalGames > 0) return false;
+
+        return true;
+      });
+
+      renderStudentsSummaryTable(keys);
+    }
+
+    function clearSummaryFilters() {
+      $('#summary-search-input').val('');
+      $('#summary-batch-select').val('all');
+      $('#summary-status-select').val('all');
+      applySummaryFilters();
+    }
+
+    function renderStudentsSummaryTable(keys) {
+      const tbody = $('#student-summary-tbody').empty();
+      $('#active-student-count-badge').text(`${keys.length} Active Students`);
+
+      if (keys.length === 0) {
+        tbody.html('<tr><td colspan="8" class="py-10 text-center text-slate-500">No active students match the selected batch or search filters.</td></tr>');
+        return;
+      }
+
+      keys.forEach(k => {
+        const s = studentsSummaryMap[k];
+        const totalWins = s.botWins + s.pvpWins;
+        const winRate = s.totalGames ? Math.round((totalWins / s.totalGames) * 100) : 0;
+        const dateStr = s.lastDate ? new Date(s.lastDate).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '--';
+
+        tbody.append(`
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-3.5">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center font-bold text-indigo-300 text-xs">
+                  ${(s.name || 'S').charAt(0)}
+                </div>
+                <div>
+                  <div class="font-bold text-slate-200 text-xs">${s.name}</div>
+                  <div class="text-[10px] text-slate-500">${s.id}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3.5 text-slate-300 text-xs font-sans">${s.batch}</td>
+            <td class="py-3 px-3.5 text-center font-black text-white text-xs">${s.totalGames}</td>
+            <td class="py-3 px-3.5 text-center text-slate-300 text-xs">
+              <span class="text-emerald-400 font-bold">${s.botWins}W</span> / ${s.botGames - s.botWins}L
+            </td>
+            <td class="py-3 px-3.5 text-center text-slate-300 text-xs">
+              <span class="text-emerald-400 font-bold">${s.pvpWins}W</span> / ${s.pvpGames - s.pvpWins}L
+            </td>
+            <td class="py-3 px-3.5 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${winRate >= 50 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}">
+                ${winRate}%
+              </span>
+            </td>
+            <td class="py-3 px-3.5 text-slate-400 text-xs">${dateStr}</td>
+            <td class="py-3 px-3.5 text-right">
+              <button onclick="inspectStudentGames('${s.id}')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1 rounded-lg text-xs transition">
+                View Games ➔
+              </button>
+            </td>
+          </tr>
+        `);
+      });
+    }
+
+    function inspectStudentGames(studentId) {
+      switchMainView('all-games');
+      $('#filter-search-input').val(studentId);
+      applyAllGamesFilters();
+    }
+
+    // 6. VIEW 2: ALL MATCHES & BATCHES FILTER ENGINE
+    function setDefaultDateRange() {
+      const now = new Date();
+      const past7 = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      $('#filter-date-to').val(now.toISOString().split('T')[0]);
+      $('#filter-date-from').val(past7.toISOString().split('T')[0]);
+    }
+
+    function clearAllFilters() {
+      $('#filter-search-input').val('');
+      $('#filter-batch-select').val('all');
+      $('#filter-category-select').val('all');
+      setDefaultDateRange();
+      applyAllGamesFilters();
+    }
+
+    async function fetchAllGamesTable() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('online_games')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(400);
+
+        if (!error && data) {
+          allRawGames = data;
+          applyAllGamesFilters();
+          renderLiveArena();
+        }
+      } catch (e) {}
+    }
+
+    function applyAllGamesFilters() {
+      const q = ($('#filter-search-input').val() || '').toLowerCase().trim();
+      const cat = $('#filter-category-select').val();
+      const selectedBatch = $('#filter-batch-select').val();
+      const fromDateVal = $('#filter-date-from').val();
+      const toDateVal = $('#filter-date-to').val();
+
+      const fromTime = fromDateVal ? new Date(fromDateVal).setHours(0, 0, 0, 0) : null;
+      const toTime = toDateVal ? new Date(toDateVal).setHours(23, 59, 59, 999) : null;
+
+      let filtered = allRawGames.filter(g => {
+        if (q) {
+          const wName = (g.white_name || '').toLowerCase();
+          const wId = (g.white_id || '').toLowerCase();
+          const bName = (g.black_name || '').toLowerCase();
+          const bId = (g.black_id || '').toLowerCase();
+          if (!wName.includes(q) && !wId.includes(q) && !bName.includes(q) && !bId.includes(q)) return false;
+        }
+
+        const isBot = g.id && g.id.startsWith('bot_');
+        if (cat === 'bot' && !isBot) return false;
+        if (cat === 'pvp' && isBot) return false;
+
+        if (selectedBatch && selectedBatch !== 'all') {
+          const whiteStudent = studentsMasterMap[g.white_id];
+          const blackStudent = studentsMasterMap[g.black_id];
+          const wBatch = whiteStudent ? whiteStudent.batch : '';
+          const bBatch = blackStudent ? blackStudent.batch : '';
+          if (wBatch !== selectedBatch && bBatch !== selectedBatch) {
+            return false;
+          }
+        }
+
+        if (g.created_at) {
+          const matchTime = new Date(g.created_at).getTime();
+          if (fromTime && matchTime < fromTime) return false;
+          if (toTime && matchTime > toTime) return false;
+        }
+
+        return true;
+      });
+
+      renderFilteredGamesTable(filtered);
+    }
+
+    function renderFilteredGamesTable(games) {
+      const tbody = $('#all-games-tbody').empty();
+      $('#filtered-games-count').text(`${games.length} Matches`);
+
+      if (games.length === 0) {
+        tbody.html('<tr><td colspan="6" class="py-10 text-center text-slate-500">No match records found for the selected batch and filters.</td></tr>');
+        return;
+      }
+
+      games.forEach(g => {
+        const dateStr = new Date(g.created_at || Date.now()).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const isBot = g.id && g.id.startsWith('bot_');
+        const badgeType = isBot ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Bot</span>' : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">Online PvP</span>';
+        const totalMoves = g.pgn ? g.pgn.split(/\d+\./).filter(Boolean).length : 0;
+
+        let resBadge = '<span class="text-slate-400 font-bold">1/2-1/2</span>';
+        if (g.result === '1-0') resBadge = '<span class="text-emerald-400 font-bold">1-0 (White)</span>';
+        else if (g.result === '0-1') resBadge = '<span class="text-rose-400 font-bold">0-1 (Black)</span>';
+        else if (g.result === '*' || g.status === 'in_progress') resBadge = '<span class="text-amber-400 font-bold animate-pulse">In Progress ⚡</span>';
+
+        tbody.append(`
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-3 text-slate-400">${dateStr}</td>
+            <td class="py-2.5 px-3 text-slate-200 font-bold">${g.white_name} <span class="text-[10px] text-slate-500">(${g.white_id})</span></td>
+            <td class="py-2.5 px-3 text-slate-200 font-bold">${g.black_name} <span class="text-[10px] text-slate-500">(${g.black_id})</span></td>
+            <td class="py-2.5 px-3">${resBadge} <span class="text-[10px] text-slate-500">(${g.result_reason || 'End'})</span></td>
+            <td class="py-2.5 px-3 text-slate-400">${totalMoves} moves ${badgeType}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="loadCoachReview('${g.id}', 'all-games')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1 rounded-lg text-xs transition">
+                Review ➔
+              </button>
+            </td>
+          </tr>
+        `);
+      });
+    }
+
+    // 7. VIEW 3: LIVE ARENA VIEWER WITH FORCE-END MODERATION (REQUIREMENT 4)
+    function renderLiveArena() {
+      const container = $('#live-arena-grid').empty();
+      const inProgress = allRawGames.filter(g => g.status === 'in_progress');
+
+      if (inProgress.length === 0) {
+        container.html('<div class="col-span-full py-12 text-center text-slate-500">No active student matches in progress.</div>');
+        return;
+      }
+
+      inProgress.forEach((g, idx) => {
+        const boardId = `live-board-${idx}`;
+        const totalMoves = g.pgn ? g.pgn.split(/\d+\./).filter(Boolean).length : 0;
+        const isBot = g.id && g.id.startsWith('bot_');
+
+        container.append(`
+          <div class="bg-slate-950 border border-slate-800 rounded-3xl p-4 shadow-xl flex flex-col justify-between space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+              <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span>${isBot ? 'Bot Challenge' : 'PvP Live'}</span>
+              </span>
+              <span class="text-[10px] font-mono text-slate-400">${totalMoves} moves</span>
+            </div>
+
+            <div class="flex items-center justify-between text-xs px-1">
+              <div class="font-bold text-white truncate max-w-[110px]">♔ ${g.white_name}</div>
+              <div class="font-bold text-slate-400">vs</div>
+              <div class="font-bold text-white truncate max-w-[110px]">♚ ${g.black_name}</div>
+            </div>
+
+            <div class="w-full flex justify-center py-1">
+              <div id="${boardId}" class="w-44 h-44 rounded-xl overflow-hidden border border-slate-800 shadow-inner"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="loadCoachReview('${g.id}', 'live-arena')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-xl text-xs transition">
+                Inspect Live ➔
+              </button>
+              <button onclick="openEndMatchModal('${g.id}')" class="bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/40 font-bold py-2 rounded-xl text-xs transition">
+                End Match ⚙️
+              </button>
+            </div>
+          </div>
+        `);
+
+        setTimeout(() => {
+          Chessboard(boardId, {
+            position: g.fen || 'start',
+            showNotation: false,
+            draggable: false,
+            pieceTheme: PIECE_THEME
+          });
+        }, 60);
+      });
+    }
+
+    // 8. COACH GAME TERMINATION / MODERATION (REQUIREMENT 4)
+    function openEndMatchModal(gameId) {
+      pendingModerationMatchId = gameId;
+      $('#end-match-modal').removeClass('hidden');
+    }
+
+    async function confirmConcludeMatch(result, reason) {
+      if (!pendingModerationMatchId || !supabaseClient) return;
+
+      const gameId = pendingModerationMatchId;
+      const targetGame = allRawGames.find(g => g.id === gameId);
+      const isOnlinePvP = targetGame && !targetGame.id.startsWith('bot_');
+
+      try {
+        await supabaseClient.from('online_games').update({
+          status: result === '*' ? 'aborted' : 'completed',
+          result: result,
+          result_reason: reason,
+          updated_at: new Date().toISOString()
+        }).eq('id', gameId);
+
+        // Broadcast to players if it was an online PvP game so their screens conclude immediately
+        if (isOnlinePvP) {
+          const matchChannel = supabaseClient.channel(`game-room-${gameId}`);
+          await matchChannel.send({
+            type: 'broadcast',
+            event: result === '*' ? 'game-abort' : 'draw-accepted',
+            payload: { matchId: gameId, byName: 'Coach' }
+          });
+        }
+
+        $('#end-match-modal').addClass('hidden');
+        showToast(`Match concluded: ${reason}`, 'info');
+
+        // If inside review screen, update or close review
+        if (reviewState.activeReviewId === gameId) {
+          closeReviewModal();
+        }
+
+        fetchAllGamesTable();
+        loadStudentsSummaryTable();
+      } catch (e) {
+        showToast('Error concluding match in database.', 'error');
+      }
+    }
+
+    // 9. COACH PAIRINGS CREATOR (ACTIVE STUDENTS ONLY - REQUIREMENT 1)
+    function openPairingsModal() {
+      $('#pairings-modal').removeClass('hidden');
+      if ($('#pairings-rows-container').children().length === 0) {
+        addPairingRow();
+        addPairingRow();
+      }
+      setTimeout(() => {
+        if (!pairingPreviewBoardObj) {
+          pairingPreviewBoardObj = Chessboard('pairing-preview-board', {
+            position: 'start',
+            showNotation: false,
+            draggable: false,
+            pieceTheme: PIECE_THEME
+          });
+        }
+      }, 100);
+    }
+
+    function closePairingsModal() {
+      $('#pairings-modal').addClass('hidden');
+    }
+
+    function toggleSetupPositionInput() {
+      $('#setup-fen-container').toggleClass('hidden');
+    }
+
+    $('#initial-fen-input').on('input', function() {
+      const fen = $(this).val().trim();
+      try {
+        const test = new Chess();
+        if (test.load(fen) && pairingPreviewBoardObj) {
+          pairingPreviewBoardObj.position(fen);
+        }
+      } catch(e) {}
+    });
+
+    $('#modal-time-min-group .seg-btn').on('click', function() {
+      $('#modal-time-min-group .seg-btn').removeClass('active');
+      $(this).addClass('active');
+      if ($(this).attr('data-val') === 'custom') $('#custom-min-box').removeClass('hidden');
+      else $('#custom-min-box').addClass('hidden');
+    });
+
+    $('#modal-time-inc-group .seg-btn').on('click', function() {
+      $('#modal-time-inc-group .seg-btn').removeClass('active');
+      $(this).addClass('active');
+      if ($(this).attr('data-val') === 'custom') $('#custom-inc-box').removeClass('hidden');
+      else $('#custom-inc-box').addClass('hidden');
+    });
+
+    function addPairingRow() {
+      const optionsHtml = getStudentsSelectOptions();
+      const rowId = `pair-row-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+      $('#pairings-rows-container').append(`
+        <div id="${rowId}" class="grid grid-cols-12 gap-3 items-center pairing-row">
+          <div class="col-span-5">
+            <select class="w-full border border-slate-300 rounded-lg p-2 text-xs font-semibold text-slate-800 outline-none white-select">
+              <option value="">Select a Player</option>
+              ${optionsHtml}
+            </select>
+          </div>
+          <div class="col-span-5">
+            <select class="w-full border border-slate-300 rounded-lg p-2 text-xs font-semibold text-slate-800 outline-none black-select">
+              <option value="">Select a Player</option>
+              ${optionsHtml}
+            </select>
+          </div>
+          <div class="col-span-2 text-right">
+            <button type="button" onclick="$('#${rowId}').remove()" class="text-indigo-600 hover:text-indigo-800 font-bold text-xs">
+              Delete
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function refreshPairingsSelectOptions() {
+      const optionsHtml = getStudentsSelectOptions();
+      $('.pairing-row').each(function() {
+        const wSelect = $(this).find('.white-select');
+        const bSelect = $(this).find('.black-select');
+        const wVal = wSelect.val();
+        const bVal = bSelect.val();
+
+        wSelect.html('<option value="">Select a Player</option>' + optionsHtml);
+        bSelect.html('<option value="">Select a Player</option>' + optionsHtml);
+
+        if (wVal) wSelect.val(wVal);
+        if (bVal) bSelect.val(bVal);
+      });
+    }
+
+    function getStudentsSelectOptions() {
+      let html = '';
+      activeStudentsList.forEach(s => {
+        html += `<option value="${s.id}" data-name="${s.name}">${s.name} (${s.id})</option>`;
+      });
+      return html;
+    }
+
+    async function executeStartGames() {
+      if (!supabaseClient) return;
+
+      const pairs = [];
+      $('.pairing-row').each(function() {
+        const wOpt = $(this).find('.white-select option:selected');
+        const bOpt = $(this).find('.black-select option:selected');
+        const wId = wOpt.val();
+        const bId = bOpt.val();
+        if (wId && bId && wId !== bId) {
+          pairs.push({
+            whiteId: wId,
+            whiteName: wOpt.attr('data-name') || wOpt.text(),
+            blackId: bId,
+            blackName: bOpt.attr('data-name') || bOpt.text()
+          });
+        }
+      });
+
+      if (pairs.length === 0) {
+        alert('Please select valid White and Black players for at least one pairing!');
+        return;
+      }
+
+      let totalMin = 10;
+      const minBtn = $('#modal-time-min-group .seg-btn.active').attr('data-val');
+      if (minBtn === 'custom') totalMin = parseInt($('#custom-time-min-input').val(), 10) || 10;
+      else totalMin = parseInt(minBtn, 10);
+
+      let incSec = 5;
+      const incBtn = $('#modal-time-inc-group .seg-btn.active').attr('data-val');
+      if (incBtn === 'custom') incSec = parseInt($('#custom-time-inc-input').val(), 10) || 0;
+      else incSec = parseInt(incBtn, 10);
+
+      const totalSec = totalMin * 60;
+      const customFen = $('#initial-fen-input').val().trim() || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+      const insertRows = pairs.map(p => ({
+        id: `match_${p.whiteId}_${p.blackId}_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        white_id: p.whiteId,
+        white_name: p.whiteName,
+        black_id: p.blackId,
+        black_name: p.blackName,
+        time_control: totalSec,
+        increment: incSec,
+        white_time_remaining: totalSec,
+        black_time_remaining: totalSec,
+        status: 'in_progress',
+        fen: customFen,
+        pgn: '',
+        moves: []
+      }));
+
+      try {
+        const { error } = await supabaseClient.from('online_games').insert(insertRows);
+        if (!error) {
+          closePairingsModal();
+          switchMainView('live-arena');
+          fetchAllGamesTable();
+        } else {
+          alert('Failed to start paired games.');
+        }
+      } catch(e) {
+        alert('Error creating games.');
+      }
+    }
+
+    // 10. EMBEDDED REVIEW VIEWER (WITH SMART RETURN ROUTING - REQUIREMENT 2)
+    const reviewState = {
+      game: new Chess(),
+      board: null,
+      movesList: [],
+      currentMoveIdx: 0,
+      activeReviewId: null,
+      originView: 'all-games' // remembers where the review was launched from
+    };
+
+    async function loadCoachReview(gameId, fromView = 'all-games') {
+      if (!supabaseClient) return;
+      const { data: g } = await supabaseClient.from('online_games').select('*').eq('id', gameId).single();
+      if (!g) return;
+
+      reviewState.activeReviewId = gameId;
+      reviewState.originView = fromView; // Save whether it opened from 'live-arena' or 'all-games'
+
+      $('#view-student-summary, #view-all-games, #view-live-arena').addClass('hidden');
+      $('#coach-review-screen').removeClass('hidden');
+
+      $('#review-match-title').text(`${g.white_name} vs ${g.black_name} (${g.result || '*'})`);
+      $('#review-match-meta').text(`${g.result_reason || (g.status === 'in_progress' ? 'Live in Progress' : 'Finished')} • ${g.time_control ? g.time_control / 60 + 'm' : 'Untimed'}`);
+
+      if (g.status === 'in_progress') {
+        $('#in-review-end-btn').removeClass('hidden');
+        $('#review-status-badge').text('Live Spectate').attr('class', 'px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs font-mono font-bold text-emerald-400');
+      } else {
+        $('#in-review-end-btn').addClass('hidden');
+        $('#review-status-badge').text('Concluded').attr('class', 'px-3 py-1 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono font-bold text-amber-300');
+      }
+
+      reviewState.game = new Chess();
+      if (g.pgn) reviewState.game.load_pgn(g.pgn);
+      else if (g.fen) reviewState.game.load(g.fen);
+
+      reviewState.movesList = reviewState.game.history({ verbose: true });
+      reviewState.currentMoveIdx = reviewState.movesList.length;
+
+      renderCoachReviewMovesList();
+
+      if (!reviewState.board) {
+        reviewState.board = Chessboard('review-board', {
+          position: reviewState.game.fen(),
+          draggable: false,
+          pieceTheme: PIECE_THEME
+        });
+      } else {
+        reviewState.board.position(reviewState.game.fen(), false);
+      }
+
+      setTimeout(() => { if (reviewState.board) reviewState.board.resize(); }, 120);
+    }
+
+    function renderCoachReviewMovesList() {
+      const container = $('#review-moves-container').empty();
+      let html = '<div class="grid grid-cols-12 gap-1 text-slate-300">';
+      for (let i = 0; i < reviewState.movesList.length; i += 2) {
+        const moveNum = (i / 2) + 1;
+        const wMove = reviewState.movesList[i];
+        const bMove = reviewState.movesList[i + 1];
+        html += `<span class="col-span-2 text-slate-500 font-bold text-right">${moveNum}.</span>`;
+        html += `<span onclick="jumpReviewMove(${i + 1})" class="col-span-5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-indigo-600/30 ${reviewState.currentMoveIdx === i + 1 ? 'bg-indigo-600 font-bold text-white' : ''}">${wMove.san}</span>`;
+        if (bMove) {
+          html += `<span onclick="jumpReviewMove(${i + 2})" class="col-span-5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-indigo-600/30 ${reviewState.currentMoveIdx === i + 2 ? 'bg-indigo-600 font-bold text-white' : ''}">${bMove.san}</span>`;
+        } else {
+          html += `<span class="col-span-5"></span>`;
+        }
+      }
+      html += '</div>';
+      container.html(html);
+    }
+
+    function jumpReviewMove(targetIdx) {
+      if (targetIdx < 0) targetIdx = 0;
+      if (targetIdx > reviewState.movesList.length) targetIdx = reviewState.movesList.length;
+      reviewState.currentMoveIdx = targetIdx;
+      const replay = new Chess();
+      for (let i = 0; i < targetIdx; i++) replay.move(reviewState.movesList[i]);
+      reviewState.game = replay;
+      reviewState.board.position(replay.fen(), false);
+      renderCoachReviewMovesList();
+    }
+
+    function stepReviewMove(delta) { jumpReviewMove(reviewState.currentMoveIdx + delta); }
+    function flipReviewBoard() { if (reviewState.board) reviewState.board.flip(); }
+
+    // Requirement 2: Returns to the exact view (Live Arena or All Matches)
+    function closeReviewModal() {
+      reviewState.activeReviewId = null;
+      switchMainView(reviewState.originView || 'live-arena');
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = $(`<div class="pointer-events-auto px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold bg-indigo-600 text-white">${msg}</div>`);
+      $('#toast-container').append(toast);
+      setTimeout(() => toast.fadeOut(250, () => toast.remove()), 2500);
+    }
+
+    $(document).ready(async () => {
+      lucide.createIcons();
+      setDefaultDateRange();
+      initSupabaseRealtime();
+
+      // Load active students and batches
+      await Promise.all([
+        loadStudentsMasterData(),
+        loadBatchesDropdown()
+      ]);
+
+      // Load games tables
+      loadStudentsSummaryTable();
+      fetchAllGamesTable();
+
+      // Listeners for View 1 (Summary) Filters
+      $('#summary-search-input').on('input', applySummaryFilters);
+      $('#summary-batch-select, #summary-status-select').on('change', applySummaryFilters);
+
+      // Listeners for View 2 (All Matches) Filters
+      $('#filter-search-input').on('input', applyAllGamesFilters);
+      $('#filter-batch-select, #filter-category-select, #filter-date-from, #filter-date-to').on('change', applyAllGamesFilters);
+    });
+  </script>
+</body>
+</html>

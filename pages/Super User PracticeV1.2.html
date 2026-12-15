@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #050811; color: #f8fafc;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Practice Sessions (Super User) - Gambit Chess Academy</title>
+
+  <!-- Instant Dark Canvas Guard -->
+  <style>
+    :root, html, body {
+      background-color: #050811 !important;
+      background: #050811 !important;
+      color: #f8fafc !important;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .hidden { display: none !important; }
+  </style>
+
+  <!-- Preconnect External Fonts & CDNs -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="preconnect" href="https://jchcpqbekeimcdpjlmvi.supabase.co" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" />
+
+  <!-- Core Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body { font-family: 'Outfit', sans-serif; background-color: #050811; color: #f8fafc; }
+
+    .white-1e1d7 { background-color: #e2e8f0 !important; color: #334155; }
+    .black-3c85d { background-color: #475569 !important; color: #e2e8f0; }
+
+    .square-55d63, .piece-417db {
+      cursor: pointer !important;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .highlight-selected { background-color: rgba(59, 130, 246, 0.6) !important; box-shadow: inset 0 0 0 3px #3b82f6 !important; }
+    .highlight-hint { background-color: rgba(16, 185, 129, 0.5) !important; box-shadow: inset 0 0 0 3px #10b981 !important; }
+    .highlight-engine-move { background-color: rgba(245, 158, 11, 0.45) !important; box-shadow: inset 0 0 0 3px #f59e0b !important; }
+
+    /* Outside Coordinates */
+    .board-coord-container {
+      position: relative;
+      padding: 16px 16px 26px 26px;
+      background-color: #0f172a;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      width: 100%;
+      max-width: 580px;
+    }
+    #practice-board { width: 100% !important; aspect-ratio: 1 / 1; }
+    #practice-board .chessboard-63f37 { width: 100% !important; height: 100% !important; }
+    .board-file-labels {
+      display: flex; justify-content: space-around; position: absolute;
+      bottom: 6px; left: 26px; right: 16px; color: #94a3b8; font-size: 13px; font-weight: 800; font-family: monospace; text-transform: uppercase;
+    }
+    .board-rank-labels {
+      display: flex; flex-direction: column; justify-content: space-around; position: absolute;
+      top: 16px; bottom: 26px; left: 7px; width: 14px; color: #94a3b8; font-size: 13px; font-weight: 800; font-family: monospace; text-align: center;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in { animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    .dragging-card {
+      opacity: 0.45 !important;
+      transform: scale(0.97) !important;
+      border-color: #f59e0b !important;
+    }
+    .drag-target-over {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45) !important;
+      background-color: #1e293b !important;
+    }
+
+    .palette-btn.active-piece {
+      border-color: #f59e0b !important;
+      background-color: rgba(245, 158, 11, 0.25) !important;
+      box-shadow: 0 0 0 2px #f59e0b !important;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070a14; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white bg-[#050811]">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4 animate-pop-in">
+      <div class="w-12 h-12 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center justify-center text-rose-400 mx-auto">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div class="text-center">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-white">Delete Item</h3>
+        <p id="confirm-modal-msg" class="text-xs text-slate-400 mt-1">Are you sure? This will remove the record directly from Supabase.</p>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button id="confirm-btn-cancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-xs transition">Cancel</button>
+        <button id="confirm-btn-action" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE / EDIT POSITION MODAL -->
+  <div id="create-position-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 max-w-lg w-full rounded-3xl p-6 sm:p-7 shadow-2xl space-y-4 animate-pop-in my-8">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 id="modal-heading-text" class="text-lg font-black text-white flex items-center gap-2">
+          <span>⚔️</span> Create Practice Position
+        </h2>
+        <button onclick="closePositionModal()" class="text-xs text-slate-400 hover:text-white font-bold">✕ Exit</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs max-h-[75vh] overflow-y-auto pr-1">
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Position Name</label>
+          <input type="text" id="pos-name" placeholder="e.g. King and King vs Pawn" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Chapter / Category</label>
+          <input type="text" id="pos-category" list="categories-datalist" placeholder="e.g. Pawn ending, Mates" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+          <datalist id="categories-datalist"></datalist>
+          <p class="text-[10px] text-slate-500 mt-1">Typing a new name automatically creates a new Chapter card!</p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-300"><span class="text-rose-400">*</span> FEN</label>
+            <span class="text-[10px] text-slate-500 font-mono">Use palette or drag pieces</span>
+          </div>
+          <input type="text" id="pos-fen" value="8/8/8/4k3/8/4K3/4P3/8 w - - 0 1" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 font-mono text-[11px] outline-none mb-2">
+
+          <div id="modal-palette" class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1 mb-2">
+            <button onclick="selectModalPiece(null)" class="palette-btn active-piece flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-400" data-piece="hand">✋</button>
+            <button onclick="selectModalPiece('P')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg">♙</button>
+            <button onclick="selectModalPiece('N')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg">♘</button>
+            <button onclick="selectModalPiece('B')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg">♗</button>
+            <button onclick="selectModalPiece('R')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg">♖</button>
+            <button onclick="selectModalPiece('Q')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg">♕</button>
+            <button onclick="selectModalPiece('K')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg">♔</button>
+            <button onclick="selectModalPiece('p')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg text-slate-400">♟</button>
+            <button onclick="selectModalPiece('k')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-lg text-slate-400">♚</button>
+            <button onclick="selectModalPiece('trash')" class="palette-btn flex-1 py-1 rounded-lg bg-slate-900 border border-slate-700 text-rose-400 font-bold" data-piece="trash">🗑️</button>
+          </div>
+
+          <div class="w-full aspect-square max-w-[260px] mx-auto rounded-xl overflow-hidden border border-slate-800 shadow">
+            <div id="modal-board-preview" class="w-full h-full"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Goal</label>
+            <select id="pos-goal" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+              <option value="Win">Win</option>
+              <option value="Draw">Draw</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Level</label>
+            <select id="pos-level" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Difficulty Tier</label>
+          <select id="pos-tier" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+
+        <!-- POSITION PLACEMENT MODE -->
+        <div class="p-3 rounded-2xl bg-slate-950 border border-amber-500/30">
+          <label class="block font-bold text-amber-400 mb-1 flex items-center gap-1.5">
+            <span>🎲</span> Position Placement Mode
+          </label>
+          <select id="pos-mode" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none">
+            <option value="fixed">Fixed Position (Keep Exact Setup)</option>
+            <option value="random">Random Positions (Dynamic Shuffle Every Play)</option>
+          </select>
+          <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
+            If <b>Random</b> is selected, the portal generates 10–15 legal variations using the same pieces and side-to-move without blunders.
+          </p>
+        </div>
+
+        <!-- 5-ROUND TIMED MASTERY CHALLENGE -->
+        <div class="p-3 rounded-2xl bg-slate-950 border border-indigo-500/40 space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="font-bold text-indigo-300 flex items-center gap-1.5">
+              <span>⏱️</span> 5x Timed Mastery Challenge
+            </span>
+            <input type="checkbox" id="pos-timed-challenge" onchange="$('#modal-timers-grid').toggleClass('hidden', !this.checked)" class="w-4 h-4 accent-amber-400 rounded cursor-pointer">
+          </label>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            Student must solve this puzzle <b>5 times</b> with faster clocks each round to earn <b>Mastered</b> status. Engine always gets <b>5:00 min</b>.
+          </p>
+          <div id="modal-timers-grid" class="hidden grid grid-cols-5 gap-1.5 pt-1">
+            <div>
+              <label class="block text-[9px] text-slate-400 font-mono mb-0.5 text-center">R1 (sec)</label>
+              <input type="number" id="pos-timer-1" value="120" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1 text-center text-white font-mono text-xs font-bold outline-none">
+            </div>
+            <div>
+              <label class="block text-[9px] text-slate-400 font-mono mb-0.5 text-center">R2 (sec)</label>
+              <input type="number" id="pos-timer-2" value="90" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1 text-center text-white font-mono text-xs font-bold outline-none">
+            </div>
+            <div>
+              <label class="block text-[9px] text-slate-400 font-mono mb-0.5 text-center">R3 (sec)</label>
+              <input type="number" id="pos-timer-3" value="60" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1 text-center text-white font-mono text-xs font-bold outline-none">
+            </div>
+            <div>
+              <label class="block text-[9px] text-slate-400 font-mono mb-0.5 text-center">R4 (sec)</label>
+              <input type="number" id="pos-timer-4" value="30" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1 text-center text-white font-mono text-xs font-bold outline-none">
+            </div>
+            <div>
+              <label class="block text-[9px] text-slate-400 font-mono mb-0.5 text-center">R5 (sec)</label>
+              <input type="number" id="pos-timer-5" value="20" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1 text-center text-white font-mono text-xs font-bold outline-none">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Video URL (Optional)</label>
+          <input type="text" id="pos-video" placeholder="YouTube or Twitch url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1"><span class="text-rose-400">*</span> Description</label>
+          <textarea id="pos-desc" rows="3" placeholder="e.g. Play till you win..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-white outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Tags (Press Enter)</label>
+          <input type="text" id="pos-tags" placeholder="e.g. Opposition, King Ending" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none">
+          <div id="tags-pills" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-3 border-t border-slate-800">
+        <button onclick="closePositionModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl text-xs transition">Exit</button>
+        <button onclick="saveModalPositionToSupabase()" id="btn-modal-save" class="flex-1 bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-3 rounded-xl text-xs shadow-lg transition active:scale-95">Save to Cloud</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION HEADER -->
+  <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-40 px-3 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div onclick="window.top.location.href = './index.html'" class="flex items-center space-x-3 cursor-pointer group">
+        <div class="bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 p-2.5 rounded-2xl font-bold shadow-md text-lg group-hover:scale-105 transition-transform">👑</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white tracking-wide flex items-center gap-2">
+            Practice Sessions
+            <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-mono font-bold">SUPER USER</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">Master Mode: <span class="text-amber-400 font-bold">Pure Supabase Live • Stockfish Engine • Chapters Setup</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="window.top.location.href = './index.html'"
+                class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 hover:border-amber-400/50 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back to Coach</span>
+        </button>
+        <button onclick="openCreatePositionModal()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition active:scale-95">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Create Position
+        </button>
+        <button onclick="fetchPositions(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-400"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-5 flex-1 flex flex-col">
+
+    <!-- ========================================================================= -->
+    <!-- SCREEN 1: CHAPTERS / CATEGORIES GRID -->
+    <!-- ========================================================================= -->
+    <div id="chapters-grid-screen" class="space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-xl">
+        <div>
+          <h2 id="chapters-main-title" class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+            <span>📚</span> Practice Chapters
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            💡 <b class="text-amber-400">Super User Tools:</b> Chapters reflect live from Supabase. Click any chapter to enter the arena and manage sums.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="total-pos-badge" class="px-3 py-1 bg-amber-400/20 text-amber-300 border border-amber-400/30 rounded-xl text-xs font-mono font-bold">0 Positions</span>
+        </div>
+      </div>
+
+      <!-- DYNAMIC CHAPTER CARDS GRID -->
+      <div id="chapters-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- SCREEN 2: CHAPTER ARENA & METADATA EDITOR -->
+    <!-- ========================================================================= -->
+    <div id="chapter-arena-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+      <!-- COLUMN 1: PRACTICE SUMS LIST & REORDER -->
+      <div class="lg:col-span-4 xl:col-span-4 flex flex-col space-y-3 w-full order-2 lg:order-1">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span>📋</span> Practice Sums
+                <span id="sums-badge-count" class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md font-mono font-bold">0</span>
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Drag items or click <b class="text-amber-400">▲ ▼</b> to reorder. Click <b class="text-rose-400">🗑️</b> to delete sum.</p>
+            </div>
+            <div id="sums-sync-status" class="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 shrink-0">
+              Synced ✓
+            </div>
+          </div>
+
+          <div id="sums-reorder-list" class="space-y-2 max-h-[620px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- COLUMN 2: BOARD SECTION WITH ENGINE & BOARD EDITOR PALETTE -->
+      <div class="lg:col-span-8 xl:col-span-5 flex flex-col items-center w-full order-1 lg:order-2">
+
+        <!-- PROMINENT "BACK TO CHAPTERS" BUTTON -->
+        <div class="w-full max-w-[580px] flex items-center justify-between gap-3 mb-2.5 bg-slate-900 border border-slate-800 p-2.5 sm:p-3 rounded-2xl shadow-lg">
+          <button onclick="exitChapterArena()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-md transition active:scale-95 shrink-0 border border-amber-300">
+            <i data-lucide="arrow-left" class="w-4 h-4 stroke-[3]"></i>
+            <span>Back to Chapters</span>
+          </button>
+
+          <div class="text-right truncate min-w-0">
+            <div class="flex items-center justify-end gap-1.5 mb-0.5">
+              <span id="active-chapter-tier-pill" class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-amber-400/20 text-amber-300 border border-amber-400/30">Beginner</span>
+              <span id="active-chapter-sums-count" class="text-[11px] text-amber-400 font-mono font-bold">Sum #1 / 1</span>
+            </div>
+            <h3 id="active-chapter-heading-title" class="text-xs sm:text-sm font-extrabold text-white truncate">Chapter Name</h3>
+          </div>
+        </div>
+
+        <!-- STOCKFISH ENGINE ANALYSIS BAR -->
+        <div class="w-full max-w-[580px] mb-2.5 bg-slate-900 border border-slate-800 rounded-2xl p-2.5 shadow-md flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <button id="engine-toggle-btn" onclick="toggleStockfishEngine()"
+                      class="px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 bg-slate-800 text-slate-400 border border-slate-700 transition active:scale-95">
+                <span id="engine-toggle-icon" class="text-xs">✕</span>
+                <span id="engine-toggle-label">Engine Off</span>
+              </button>
+
+              <span id="engine-eval-score" class="font-mono text-sm font-black text-slate-300 px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800">
+                +0.0
+              </span>
+
+              <div class="text-[10px] font-mono font-bold text-slate-400">
+                <span class="text-emerald-400">SF 16+ NNUE</span> <span id="engine-depth-display" class="text-slate-500">(Depth 0)</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button onclick="evaluateCurrentPosition()" title="Force Engine Re-Evaluation" class="p-1 rounded-lg text-slate-400 hover:text-white bg-slate-950 border border-slate-800 text-xs">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="engine-pv-line" class="text-xs font-mono text-slate-300 bg-slate-950 p-2 rounded-xl border border-slate-800/80 truncate min-h-[30px] flex items-center">
+            <span class="text-slate-500 italic">Toggle engine on to calculate top lines for this position...</span>
+          </div>
+        </div>
+
+        <!-- TURN DISPLAY & SIDE TO MOVE SWITCHER -->
+        <div class="w-full max-w-[580px] flex justify-between items-center mb-2 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+          <div class="flex items-center space-x-2">
+            <span id="turn-dot" class="w-3.5 h-3.5 rounded-full bg-white border border-slate-400"></span>
+            <span id="turn-indicator" class="text-xs font-bold text-slate-200">White to Move</span>
+
+            <button onclick="toggleSideToMove()" title="Change who moves first in this position"
+                    class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition active:scale-95 flex items-center gap-1">
+              <i data-lucide="repeat" class="w-3 h-3"></i> Switch Turn
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="playEngineReply()" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg transition active:scale-95">
+              ⚡ Engine Reply
+            </button>
+          </div>
+        </div>
+
+        <!-- LICHESS BOARD EDITOR PALETTE (BLACK PIECES - TOP) -->
+        <div id="black-palette-container" class="hidden w-full max-w-[580px] mb-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
+          <button onclick="selectEditorPiece(null)" class="palette-btn active-piece flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400" title="Hand Tool" data-tool="hand">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+          </button>
+          <button onclick="selectEditorPiece('k')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200">♚</button>
+          <button onclick="selectEditorPiece('q')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200">♛</button>
+          <button onclick="selectEditorPiece('r')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200">♜</button>
+          <button onclick="selectEditorPiece('b')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200">♝</button>
+          <button onclick="selectEditorPiece('n')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200">♞</button>
+          <button onclick="selectEditorPiece('p')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200">♟</button>
+          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" data-tool="trash">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- CHESSBOARD CONTAINER WITH OUTSIDE COORDINATES -->
+        <div class="board-coord-container" id="board-container-el">
+          <div id="rank-labels" class="board-rank-labels">
+            <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+          </div>
+          <div id="practice-board" class="w-full aspect-square rounded-xl overflow-hidden border border-slate-700/60 shadow-inner"></div>
+          <div id="file-labels" class="board-file-labels">
+            <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+          </div>
+        </div>
+
+        <!-- LICHESS BOARD EDITOR PALETTE (WHITE PIECES - BOTTOM) -->
+        <div id="white-palette-container" class="hidden w-full max-w-[580px] mt-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
+          <button onclick="selectEditorPiece(null)" class="palette-btn active-piece flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400" title="Hand Tool" data-tool="hand">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+          </button>
+          <button onclick="selectEditorPiece('K')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100">♔</button>
+          <button onclick="selectEditorPiece('Q')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100">♕</button>
+          <button onclick="selectEditorPiece('R')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100">♖</button>
+          <button onclick="selectEditorPiece('B')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100">♗</button>
+          <button onclick="selectEditorPiece('N')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100">♘</button>
+          <button onclick="selectEditorPiece('P')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100">♙</button>
+          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" data-tool="trash">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- FEN FEEDER BAR -->
+        <div class="w-full max-w-[580px] mt-2 bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-2 shadow">
+          <span class="text-xs font-mono font-bold text-slate-400 pl-1 shrink-0">FEN:</span>
+          <input type="text" id="fen-feeder-input" placeholder="Paste or edit FEN here..."
+                 class="w-full bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 px-2.5 py-1.5 rounded-xl outline-none focus:ring-1 focus:ring-amber-400">
+          <button onclick="copyCurrentFen()" title="Copy FEN to clipboard" class="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition shrink-0">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+          <button onclick="applyFenFromFeeder()" title="Apply FEN to board" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-blue-950 font-bold text-xs transition shrink-0">
+            Load
+          </button>
+          <button onclick="saveCurrentBoardPosition()" title="Save current position to this record in Supabase" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition shrink-0 active:scale-95 shadow">
+            Save Pos
+          </button>
+          <button onclick="saveAsNewPositionInChapter()" title="Append a new sum to this chapter" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-blue-950 font-black text-xs transition shrink-0 active:scale-95 shadow">
+            +New Sum
+          </button>
+        </div>
+
+        <!-- NAVIGATION & STEPPER BAR -->
+        <div class="w-full max-w-[580px] grid grid-cols-4 gap-2 mt-3">
+          <button onclick="prevPosition()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm border border-slate-700 transition active:scale-95 flex items-center justify-center gap-1">
+            <span>❮ Prev</span>
+          </button>
+          <button onclick="stepMoveBack()" title="Step backward 1 move" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm border border-slate-700 transition active:scale-95 flex items-center justify-center gap-1">
+            <span>◀ Back</span>
+          </button>
+          <button onclick="stepMoveForward()" title="Step forward with engine top move" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm border border-slate-700 transition active:scale-95 flex items-center justify-center gap-1">
+            <span>Fwd ▶</span>
+          </button>
+          <button onclick="nextPosition()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-black py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm shadow-lg transition active:scale-95 flex items-center justify-center gap-1">
+            <span>Next ❯</span>
+          </button>
+        </div>
+
+        <!-- SUB-CONTROLS BAR -->
+        <div class="w-full max-w-[580px] grid grid-cols-3 gap-2 mt-2">
+          <button onclick="resetCurrentPosition()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            🔄 Reset
+          </button>
+          <button onclick="flipBoard()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            🔄 Flip
+          </button>
+          <button onclick="toggleEditorPalette()" id="editor-toggle-btn" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+            🛠️ Editor
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMN 3: POSITION DETAILS, EDIT PANEL, & SUPABASE ACTIONS -->
+      <div class="lg:col-span-12 xl:col-span-3 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col space-y-4 w-full max-w-[580px] mx-auto xl:max-w-none order-3">
+        <h3 class="text-base font-extrabold text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+          <span>Position Metadata</span>
+          <span id="active-category-pill" class="text-xs font-mono font-normal text-amber-400">Pawn ending</span>
+        </h3>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold text-slate-400 mb-1">Name</label>
+            <input type="text" id="edit-pos-name" placeholder="Position title" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-400 mb-1">Chapter / Category</label>
+            <input type="text" id="edit-pos-category" list="categories-datalist" placeholder="e.g. Pawn ending" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold outline-none focus:ring-1 focus:ring-amber-400">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-slate-400 mb-1">Goal</label>
+              <select id="edit-pos-goal" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+                <option value="Win">Win</option>
+                <option value="Draw">Draw</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-400 mb-1">Level</label>
+              <select id="edit-pos-level" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-400 mb-1">Difficulty Tier</label>
+            <select id="edit-pos-tier" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-white font-bold outline-none">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+
+          <!-- POSITION PLACEMENT MODE -->
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30">
+            <label class="block font-bold text-amber-400 mb-1 flex items-center gap-1">
+              <span>🎲</span> Placement Mode
+            </label>
+            <select id="edit-pos-mode" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white font-bold outline-none">
+              <option value="fixed">Fixed Position (Keep Exact Setup)</option>
+              <option value="random">Random Positions (Dynamic Shuffle)</option>
+            </select>
+          </div>
+
+          <!-- 5-ROUND TIMED MASTERY CHALLENGE -->
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-indigo-500/40 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <span class="font-bold text-indigo-300 flex items-center gap-1">
+                <span>⏱️</span> 5x Timed Challenge
+              </span>
+              <input type="checkbox" id="edit-pos-timed-challenge" onchange="$('#edit-timers-grid').toggleClass('hidden', !this.checked)" class="w-4 h-4 accent-amber-400 rounded cursor-pointer">
+            </label>
+            <p class="text-[10px] text-slate-400 leading-snug">
+              Student solves 5 times with timer (Engine gets 5:00 min).
+            </p>
+            <div id="edit-timers-grid" class="hidden grid grid-cols-5 gap-1">
+              <div>
+                <label class="block text-[9px] text-slate-400 font-mono text-center">R1(s)</label>
+                <input type="number" id="edit-timer-1" value="120" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1 py-1 text-center text-white font-mono text-[11px] font-bold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] text-slate-400 font-mono text-center">R2(s)</label>
+                <input type="number" id="edit-timer-2" value="90" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1 py-1 text-center text-white font-mono text-[11px] font-bold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] text-slate-400 font-mono text-center">R3(s)</label>
+                <input type="number" id="edit-timer-3" value="60" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1 py-1 text-center text-white font-mono text-[11px] font-bold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] text-slate-400 font-mono text-center">R4(s)</label>
+                <input type="number" id="edit-timer-4" value="30" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1 py-1 text-center text-white font-mono text-[11px] font-bold outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] text-slate-400 font-mono text-center">R5(s)</label>
+                <input type="number" id="edit-timer-5" value="20" min="5" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-1 py-1 text-center text-white font-mono text-[11px] font-bold outline-none">
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-400 mb-1">Video URL</label>
+            <input type="text" id="edit-pos-video" placeholder="YouTube or Twitch url" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-400 mb-1">Description</label>
+            <textarea id="edit-pos-desc" rows="3" placeholder="Instructions..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white outline-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-400 mb-1">Tags (Comma separated)</label>
+            <input type="text" id="edit-pos-tags" placeholder="e.g. Opposition, King Ending" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white outline-none">
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
+          <button onclick="saveCurrentMetadataToSupabase()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Save Metadata to Cloud
+          </button>
+
+          <button onclick="deleteCurrentPosition()" class="w-full bg-rose-950/50 hover:bg-rose-900/70 border border-rose-900/60 text-rose-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i> Delete This Individual Sum
+          </button>
+
+          <button onclick="deleteActiveCategoryChapter()" class="w-full bg-slate-900 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-900/60 text-slate-400 hover:text-rose-400 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="folder-x" class="w-3.5 h-3.5"></i> Delete Entire Chapter
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://jchcpqbekeimcdpjlmvi.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjaGNwcWJla2VpbWNkcGpsbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4NDYyNTQsImV4cCI6MjA5MTQyMjI1NH0.PF1bX5BVjNZrGScO5VsutwO4tZFewX5JO3GjyKUcG5I';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage } }) : null;
+    const PIECE_THEME = 'https://cdn.jsdelivr.net/gh/oakmac/chessboardjs@master/website/img/chesspieces/wikipedia/{piece}.png';
+
+    const DEFAULT_START_FEN = '8/8/8/4k3/8/4K3/4P3/8 w - - 0 1';
+    const DEFAULT_TIMERS = [120, 90, 60, 30, 20];
+
+    const state = {
+      allPositions: [],
+      categoriesMap: {},
+      categoriesList: [],
+      currentTier: 'All',
+
+      // Active chapter & positions in arena
+      activeCategory: null,
+      currentCategoryPositions: [],
+      currentIndex: 0,
+      activePosition: null,
+
+      game: new Chess(DEFAULT_START_FEN),
+      board: null,
+      selectedSquare: null,
+      lastTapHandledTime: 0,
+
+      // Stockfish States
+      stockfishWorker: null,
+      engineEnabled: false,
+      currentEval: '+0.0',
+      currentDepth: 0,
+
+      // Board Editor
+      isEditorActive: false,
+      selectedEditorPiece: null,
+
+      draggedIdx: null
+    };
+
+    function showToast(msg, type = 'info') {
+      const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-indigo-600 text-white', amber: 'bg-amber-500 text-blue-950' };
+      const toast = $(`<div class="pointer-events-auto px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold ${colors[type] || colors.info}">${msg}</div>`);
+      $('#toast-container').append(toast);
+      setTimeout(() => toast.fadeOut(250, () => toast.remove()), 2500);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      $('#confirm-modal-title').text(title);
+      $('#confirm-modal-msg').text(message);
+      $('#confirm-modal').removeClass('hidden');
+
+      $('#confirm-btn-action').off('click').one('click', () => {
+        $('#confirm-modal').addClass('hidden');
+        if (onConfirm) onConfirm();
+      });
+
+      $('#confirm-btn-cancel').off('click').one('click', () => {
+        $('#confirm-modal').addClass('hidden');
+      });
+    }
+
+    function broadcastLiveUpdate() {
+      try {
+        new BroadcastChannel('gambit_practice_sync').postMessage({ type: 'PRACTICE_POSITIONS_UPDATED', timestamp: Date.now() });
+      } catch(e) {}
+      localStorage.setItem('gambit_practice_last_updated', Date.now().toString());
+    }
+
+    function readTimerInputs(prefix) {
+      return [1, 2, 3, 4, 5].map((n, idx) => {
+        const val = parseInt($(`#${prefix}-timer-${n}`).val(), 10);
+        return (!isNaN(val) && val >= 5) ? val : DEFAULT_TIMERS[idx];
+      });
+    }
+
+    function populateTimerInputs(prefix, schedule) {
+      const arr = (Array.isArray(schedule) && schedule.length === 5) ? schedule : DEFAULT_TIMERS;
+      [1, 2, 3, 4, 5].forEach((n, idx) => {
+        $(`#${prefix}-timer-${n}`).val(arr[idx] || DEFAULT_TIMERS[idx]);
+      });
+    }
+
+    // 100% PURE REAL-TIME DYNAMIC SUPABASE FETCH
+    async function fetchPositions(silent = false) {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('practice_positions')
+          .select('*')
+          .order('order_index', { ascending: true })
+          .order('created_at', { ascending: true });
+
+        if (!error && data) {
+          state.allPositions = data;
+          $('#total-pos-badge').text(`${data.length} Positions`);
+
+          rebuildCategoriesMap();
+          renderChaptersGrid();
+
+          if (state.activeCategory) {
+            state.currentCategoryPositions = state.categoriesMap[state.activeCategory]?.positions || [];
+            renderSumsList();
+            if (state.currentCategoryPositions.length > 0) {
+              if (state.currentIndex >= state.currentCategoryPositions.length) {
+                state.currentIndex = state.currentCategoryPositions.length - 1;
+              }
+              loadPositionByIndex(state.currentIndex);
+            } else {
+              exitChapterArena();
+            }
+          }
+
+          if (!silent) showToast(`Synced ${data.length} positions across ${state.categoriesList.length} chapters!`, 'success');
+        }
+      } catch(err) {
+        console.warn('Fetch error:', err);
+      }
+    }
+
+    function rebuildCategoriesMap() {
+      const map = {};
+      const datalistOptions = new Set();
+
+      state.allPositions.forEach(p => {
+        const cat = (p.category || 'General').trim();
+        datalistOptions.add(cat);
+        if (!map[cat]) {
+          map[cat] = {
+            name: cat,
+            tier: p.difficulty_tier || 'Beginner',
+            level: p.level || 'Medium',
+            description: p.description || 'Practice position set',
+            positions: []
+          };
+        }
+        map[cat].positions.push(p);
+      });
+
+      state.categoriesMap = map;
+      state.categoriesList = Object.keys(map);
+
+      const dl = $('#categories-datalist').empty();
+      datalistOptions.forEach(c => {
+        dl.append(`<option value="${c}"></option>`);
+      });
+    }
+
+    function filterTier(tier) {
+      state.currentTier = tier;
+      $('.tier-tab').removeClass('bg-amber-400 text-blue-950 shadow-md').addClass('text-slate-400');
+      $(`.tier-tab[data-tier="${tier}"]`).removeClass('text-slate-400').addClass('bg-amber-400 text-blue-950 shadow-md');
+      renderChaptersGrid();
+    }
+
+    function renderChaptersGrid() {
+      const container = $('#chapters-cards-container').empty();
+      let chapters = state.categoriesList;
+
+      if (state.currentTier !== 'All') {
+        chapters = chapters.filter(c => state.categoriesMap[c]?.tier === state.currentTier);
+      }
+
+      $('#chapters-main-title').html(`<span>📚</span> ${chapters.length} Practice Chapters`);
+
+      if (!chapters.length) {
+        container.append(`
+          <div class="col-span-full py-16 text-center text-slate-500 text-xs">
+            <p>No practice chapters created yet.</p>
+            <p class="mt-2 text-amber-400 font-bold cursor-pointer hover:underline" onclick="openCreatePositionModal()">+ Click here to create first chapter/position</p>
+          </div>
+        `);
+        return;
+      }
+
+      chapters.forEach((chapterName, idx) => {
+        const catData = state.categoriesMap[chapterName];
+        const count = catData ? catData.positions.length : 0;
+        const timedCount = catData ? catData.positions.filter(p => p.timed_challenge).length : 0;
+        const tier = catData ? catData.tier : 'Beginner';
+        const safeCat = chapterName.replace(/'/g, "\\'");
+
+        container.append(`
+          <div class="p-4 sm:p-5 rounded-3xl border border-amber-500/40 bg-slate-900 transition flex flex-col justify-between shadow-xl group hover:border-amber-400 select-none">
+            <div>
+              <div class="flex items-center justify-between mb-2 gap-1.5">
+                <span class="text-xs font-bold font-mono text-amber-400">Chapter #${idx + 1}</span>
+                <div class="flex items-center gap-1.5">
+                  ${timedCount > 0 ? `<span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md font-mono font-bold">⏱️ ${timedCount} Timed</span>` : ''}
+                  <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md font-mono font-bold">
+                    ${count} Sums
+                  </span>
+                </div>
+              </div>
+
+              <h3 class="text-sm sm:text-base font-extrabold text-white mb-1.5 leading-snug">${chapterName}</h3>
+              <p class="text-xs text-slate-400">${tier} Tier Record.</p>
+              ${catData && catData.description ? `<p class="text-[11px] text-amber-300/80 italic mt-1 truncate">💡 ${catData.description}</p>` : ''}
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+              <button onclick="openChapterArena('${safeCat}')" class="flex-1 text-xs font-bold text-amber-400 hover:text-amber-300 bg-slate-950 hover:bg-slate-800 border border-slate-800 py-2 rounded-xl transition">
+                Practice Sums ➔
+              </button>
+              <button onclick="deleteChapterByTitle('${safeCat}')" title="Delete from Supabase" class="text-slate-500 hover:text-rose-400 bg-slate-950 hover:bg-rose-950/40 p-2 rounded-xl border border-slate-800 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `);
+      });
+
+      lucide.createIcons();
+    }
+
+    function openChapterArena(categoryName) {
+      state.activeCategory = categoryName;
+      state.currentCategoryPositions = state.categoriesMap[categoryName]?.positions || [];
+
+      $('#chapters-grid-screen').addClass('hidden');
+      $('#chapter-arena-screen').removeClass('hidden');
+
+      $('#active-chapter-heading-title').text(categoryName);
+      $('#active-chapter-tier-pill').text(state.categoriesMap[categoryName]?.tier || 'Beginner');
+
+      renderSumsList();
+
+      if (!state.board) {
+        initMainBoard();
+      }
+
+      if (state.currentCategoryPositions.length > 0) {
+        loadPositionByIndex(0);
+      } else {
+        resetCurrentPosition();
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function exitChapterArena() {
+      if (state.engineEnabled) toggleStockfishEngine();
+      state.activeCategory = null;
+      $('#chapter-arena-screen').addClass('hidden');
+      $('#chapters-grid-screen').removeClass('hidden');
+      renderChaptersGrid();
+    }
+
+    function renderSumsList() {
+      const container = $('#sums-reorder-list').empty();
+      const count = state.currentCategoryPositions.length;
+      $('#sums-badge-count').text(`${count} Sums`);
+      $('#active-chapter-sums-count').text(`Sum #${state.currentIndex + 1} / ${count || 1}`);
+
+      if (!count) {
+        container.append(`
+          <div class="p-6 text-center text-slate-500 text-xs">
+            <p>No sums in this chapter yet.</p>
+            <p class="mt-2 text-amber-400 font-bold cursor-pointer hover:underline" onclick="saveAsNewPositionInChapter()">+ Click here to add a sum</p>
+          </div>
+        `);
+        return;
+      }
+
+      state.currentCategoryPositions.forEach((pos, idx) => {
+        const isActive = idx === state.currentIndex;
+        const isFirst = idx === 0;
+        const isLast = idx === count - 1;
+
+        container.append(`
+          <div id="sum-item-${idx}"
+               draggable="true"
+               ondragstart="handleDragStart(event, ${idx})"
+               ondragover="handleDragOver(event, ${idx})"
+               ondragleave="handleDragLeave(event, ${idx})"
+               ondrop="handleDrop(event, ${idx})"
+               ondragend="handleDragEnd(event)"
+               onclick="loadPositionByIndex(${idx})"
+               class="pos-reorder-row p-2.5 rounded-2xl border transition flex items-center justify-between cursor-pointer select-none ${
+                 isActive
+                   ? 'bg-amber-400/10 border-amber-400 shadow-md ring-1 ring-amber-400/40'
+                   : 'bg-slate-950 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
+               }">
+
+            <div class="flex items-center gap-2 truncate mr-2">
+              <span class="cursor-grab active:cursor-grabbing text-slate-500 hover:text-amber-400 p-0.5 rounded transition">
+                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+              </span>
+
+              <span class="text-xs font-mono font-bold ${isActive ? 'text-amber-300' : 'text-slate-400'}">
+                #${idx + 1}
+              </span>
+
+              <div class="truncate">
+                <p class="text-xs font-bold truncate ${isActive ? 'text-white' : 'text-slate-300'}">
+                  ${pos.name}
+                </p>
+                <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono flex-wrap">
+                  <span class="text-emerald-400 font-bold">Goal: ${pos.goal}</span>
+                  <span>• ${pos.level}</span>
+                  ${pos.position_mode === 'random' ? '<span class="text-indigo-400 font-bold">🎲</span>' : ''}
+                  ${pos.timed_challenge ? '<span class="px-1 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold">⏱️ 5x</span>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="movePosition(${idx}, -1, event)" ${isFirst ? 'disabled class="opacity-20 cursor-not-allowed"' : 'class="hover:text-amber-400 hover:bg-slate-800 text-slate-400"'} p-1 rounded transition">▲</button>
+              <button onclick="movePosition(${idx}, 1, event)" ${isLast ? 'disabled class="opacity-20 cursor-not-allowed"' : 'class="hover:text-amber-400 hover:bg-slate-800 text-slate-400"'} p-1 rounded transition">▼</button>
+              <button onclick="deletePositionById('${pos.id}', event)" class="hover:text-rose-400 hover:bg-rose-950/40 text-slate-500 p-1 rounded transition ml-0.5">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `);
+      });
+
+      lucide.createIcons();
+    }
+
+    function handleDragStart(e, idx) {
+      state.draggedIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', idx);
+      $(e.currentTarget).addClass('dragging-card');
+    }
+
+    function handleDragOver(e, idx) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      $(`#sum-item-${idx}`).addClass('drag-target-over');
+    }
+
+    function handleDragLeave(e, idx) {
+      $(`#sum-item-${idx}`).removeClass('drag-target-over');
+    }
+
+    function handleDrop(e, targetIdx) {
+      e.preventDefault();
+      $('.pos-reorder-row').removeClass('drag-target-over dragging-card');
+      const fromIdx = state.draggedIdx !== null ? state.draggedIdx : parseInt(e.dataTransfer.getData('text/plain'), 10);
+      state.draggedIdx = null;
+
+      if (!isNaN(fromIdx) && fromIdx !== targetIdx) {
+        reorderPositions(fromIdx, targetIdx);
+      }
+    }
+
+    function handleDragEnd(e) {
+      $('.pos-reorder-row').removeClass('drag-target-over dragging-card');
+      state.draggedIdx = null;
+    }
+
+    function movePosition(idx, delta, e) {
+      if (e) e.stopPropagation();
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= state.currentCategoryPositions.length) return;
+      reorderPositions(idx, targetIdx);
+    }
+
+    async function reorderPositions(fromIdx, toIdx) {
+      const list = state.currentCategoryPositions;
+      const [movedItem] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, movedItem);
+
+      renderSumsList();
+      loadPositionByIndex(toIdx);
+
+      $('#sums-sync-status').text('Syncing...').removeClass('text-emerald-400').addClass('text-amber-400');
+
+      try {
+        const updates = list.map((item, index) => {
+          return supabaseClient.from('practice_positions').update({ order_index: index + 1 }).eq('id', item.id);
+        });
+        await Promise.all(updates);
+        broadcastLiveUpdate();
+        $('#sums-sync-status').text('Synced ✓').removeClass('text-amber-400').addClass('text-emerald-400');
+        showToast('✓ Order updated in Supabase cloud!', 'success');
+      } catch(err) {
+        showToast('Error syncing order: ' + err.message, 'error');
+      }
+    }
+
+    function initMainBoard() {
+      if (state.board) return;
+
+      state.board = Chessboard('practice-board', {
+        position: DEFAULT_START_FEN,
+        orientation: 'white',
+        draggable: true,
+        showNotation: false,
+        pieceTheme: PIECE_THEME,
+        onDragStart: (source, piece) => {
+          if (state.selectedEditorPiece) return false;
+          return !state.game.game_over();
+        },
+        onDrop: (source, target) => {
+          state.lastTapHandledTime = Date.now();
+          if (source === target || target === 'offboard') {
+            handleSquareTap(source);
+            return 'snapback';
+          }
+          const moves = state.game.moves({ square: source, verbose: true });
+          const targetMove = moves.find(m => m.to === target);
+          const promo = (targetMove && targetMove.flags.includes('p')) ? 'q' : undefined;
+
+          const move = state.game.move({ from: source, to: target, promotion: promo });
+          if (!move) return 'snapback';
+
+          state.board.position(state.game.fen(), false);
+          updateTurnDisplay(state.game.turn());
+          $('#fen-feeder-input').val(state.game.fen());
+          triggerEngineAnalysis();
+        }
+      });
+
+      updateCoordinates('white');
+      $('#fen-feeder-input').val(DEFAULT_START_FEN);
+      setTimeout(() => { if (state.board) state.board.resize(); }, 120);
+    }
+
+    function loadPositionByIndex(idx) {
+      if (!state.currentCategoryPositions.length) return;
+      if (idx < 0) idx = state.currentCategoryPositions.length - 1;
+      if (idx >= state.currentCategoryPositions.length) idx = 0;
+
+      state.currentIndex = idx;
+      const pos = state.currentCategoryPositions[idx];
+      state.activePosition = pos;
+
+      state.game = new Chess(pos.fen);
+      const turn = state.game.turn();
+      const orientation = turn === 'w' ? 'white' : 'black';
+
+      $('#active-chapter-sums-count').text(`Sum #${idx + 1} / ${state.currentCategoryPositions.length}`);
+      $('#active-category-pill').text(pos.category || 'General');
+
+      $('#edit-pos-name').val(pos.name);
+      $('#edit-pos-category').val(pos.category || 'General');
+      $('#edit-pos-goal').val(pos.goal);
+      $('#edit-pos-level').val(pos.level);
+      $('#edit-pos-tier').val(pos.difficulty_tier || 'Beginner');
+      $('#edit-pos-mode').val(pos.position_mode || 'fixed');
+
+      const isTimed = Boolean(pos.timed_challenge);
+      $('#edit-pos-timed-challenge').prop('checked', isTimed);
+      $('#edit-timers-grid').toggleClass('hidden', !isTimed);
+      populateTimerInputs('edit', pos.timer_schedule);
+
+      $('#edit-pos-video').val(pos.video_url || '');
+      $('#edit-pos-desc').val(pos.description || '');
+      $('#edit-pos-tags').val((pos.tags || []).join(', '));
+      $('#fen-feeder-input').val(pos.fen);
+
+      updateTurnDisplay(turn);
+      updateCoordinates(orientation);
+      triggerEngineAnalysis();
+
+      if (!state.board) {
+        initMainBoard();
+      }
+      state.board.orientation(orientation);
+      state.board.position(pos.fen, false);
+
+      renderSumsList();
+      setTimeout(() => { if (state.board) state.board.resize(); }, 120);
+    }
+
+    function resetCurrentPosition() {
+      if (state.activePosition) {
+        loadPositionByIndex(state.currentIndex);
+      } else {
+        state.game = new Chess(DEFAULT_START_FEN);
+        if (state.board) state.board.position(DEFAULT_START_FEN, false);
+        $('#fen-feeder-input').val(DEFAULT_START_FEN);
+        updateTurnDisplay('w');
+      }
+    }
+
+    function prevPosition() { loadPositionByIndex(state.currentIndex - 1); }
+    function nextPosition() { loadPositionByIndex(state.currentIndex + 1); }
+
+    function stepMoveBack() {
+      if (state.game.history().length > 0) {
+        state.game.undo();
+        state.board.position(state.game.fen(), false);
+        updateTurnDisplay(state.game.turn());
+        $('#fen-feeder-input').val(state.game.fen());
+        triggerEngineAnalysis();
+      }
+    }
+
+    function stepMoveForward() {
+      playEngineReply();
+    }
+
+    function toggleSideToMove() {
+      const fen = state.game.fen();
+      const parts = fen.split(' ');
+      parts[1] = parts[1] === 'w' ? 'b' : 'w';
+      const newFen = parts.join(' ');
+      try {
+        state.game = new Chess(newFen);
+      } catch(e) {}
+      state.board.position(newFen, false);
+      updateTurnDisplay(parts[1]);
+      updateCoordinates(parts[1] === 'w' ? 'white' : 'black');
+      $('#fen-feeder-input').val(newFen);
+      triggerEngineAnalysis();
+      showToast(`Switched turn to ${parts[1] === 'w' ? 'White' : 'Black'}!`, 'info');
+    }
+
+    function updateTurnDisplay(turn) {
+      $('#turn-indicator').text(turn === 'w' ? 'White to Move' : 'Black to Move');
+      $('#turn-dot').css('background-color', turn === 'w' ? '#ffffff' : '#1e293b');
+    }
+
+    function updateCoordinates(orientation) {
+      if (orientation === 'black') {
+        $('#rank-labels').html('<span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>');
+        $('#file-labels').html('<span>h</span><span>g</span><span>f</span><span>e</span><span>d</span><span>c</span><span>b</span><span>a</span>');
+      } else {
+        $('#rank-labels').html('<span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>');
+        $('#file-labels').html('<span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>');
+      }
+    }
+
+    function flipBoard() {
+      if (!state.board) return;
+      state.board.flip();
+      updateCoordinates(state.board.orientation());
+    }
+
+    function getUnicodePiece(code) {
+      const map = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+      return map[code] || code;
+    }
+
+    function toggleEditorPalette() {
+      state.isEditorActive = !state.isEditorActive;
+      const btn = $('#editor-toggle-btn');
+      if (state.isEditorActive) {
+        $('#black-palette-container, #white-palette-container').removeClass('hidden');
+        btn.removeClass('text-slate-400').addClass('text-sky-400 font-bold');
+        showToast('Board Editor active: click squares to place or remove pieces.', 'info');
+      } else {
+        $('#black-palette-container, #white-palette-container').addClass('hidden');
+        btn.removeClass('text-sky-400 font-bold').addClass('text-slate-400');
+        selectEditorPiece(null);
+      }
+    }
+
+    function selectEditorPiece(code) {
+      state.selectedEditorPiece = code;
+      $('.palette-btn').removeClass('active-piece');
+      if (!code) {
+        $('.palette-btn[data-tool="hand"]').addClass('active-piece');
+      } else if (code === 'trash') {
+        $('.palette-btn[data-tool="trash"]').addClass('active-piece');
+      } else {
+        const u = getUnicodePiece(code);
+        $(`.palette-btn:contains("${u}")`).addClass('active-piece');
+      }
+    }
+
+    function handleEditorSquareClick(sq) {
+      if (!state.selectedEditorPiece) return false;
+      const fen = state.game.fen();
+      const parts = fen.split(' ');
+      const rows = parts[0].split('/');
+
+      const fileIdx = sq.charCodeAt(0) - 97;
+      const rankIdx = 8 - parseInt(sq[1], 10);
+
+      let expanded = '';
+      for (let ch of rows[rankIdx]) {
+        if (!isNaN(ch)) expanded += '1'.repeat(parseInt(ch, 10));
+        else expanded += ch;
+      }
+
+      let arr = expanded.split('');
+      if (state.selectedEditorPiece === 'trash') {
+        arr[fileIdx] = '1';
+      } else {
+        arr[fileIdx] = state.selectedEditorPiece;
+      }
+
+      let compressed = '';
+      let emptyCount = 0;
+      for (let ch of arr) {
+        if (ch === '1') {
+          emptyCount++;
+        } else {
+          if (emptyCount > 0) { compressed += emptyCount; emptyCount = 0; }
+          compressed += ch;
+        }
+      }
+      if (emptyCount > 0) compressed += emptyCount;
+      rows[rankIdx] = compressed;
+      parts[0] = rows.join('/');
+
+      const newFen = parts.join(' ');
+      try {
+        state.game = new Chess(newFen);
+      } catch(e) {}
+
+      state.board.position(parts[0], false);
+      $('#fen-feeder-input').val(newFen);
+      triggerEngineAnalysis();
+      return true;
+    }
+
+    function handleSquareTap(sq) {
+      if (state.selectedEditorPiece) {
+        handleEditorSquareClick(sq);
+        return;
+      }
+
+      const piece = state.game.get(sq);
+
+      if (!state.selectedSquare) {
+        if (piece && piece.color === state.game.turn()) {
+          state.selectedSquare = sq;
+          highlightSquare(sq, 'highlight-selected');
+          const moves = state.game.moves({ square: sq, verbose: true });
+          moves.forEach(m => highlightSquare(m.to, 'highlight-hint'));
+        }
+        return;
+      }
+
+      if (state.selectedSquare === sq) {
+        clearSelection();
+        return;
+      }
+
+      const moves = state.game.moves({ square: state.selectedSquare, verbose: true });
+      const targetMove = moves.find(m => m.to === sq);
+
+      if (targetMove) {
+        const src = state.selectedSquare;
+        clearSelection();
+        const promo = targetMove.flags.includes('p') ? 'q' : undefined;
+        const move = state.game.move({ from: src, to: sq, promotion: promo });
+        if (move) {
+          state.board.position(state.game.fen(), false);
+          updateTurnDisplay(state.game.turn());
+          $('#fen-feeder-input').val(state.game.fen());
+          triggerEngineAnalysis();
+        }
+      } else {
+        clearSelection();
+        if (piece && piece.color === state.game.turn()) {
+          state.selectedSquare = sq;
+          highlightSquare(sq, 'highlight-selected');
+          const moves = state.game.moves({ square: sq, verbose: true });
+          moves.forEach(m => highlightSquare(m.to, 'highlight-hint'));
+        }
+      }
+    }
+
+    function removeHighlights() {
+      $('#practice-board .square-55d63').removeClass('highlight-selected highlight-hint highlight-piece-hint highlight-engine-move');
+    }
+
+    function highlightSquare(sq, cls) {
+      $(`#practice-board .square-${sq}`).addClass(cls);
+    }
+
+    function clearSelection() {
+      state.selectedSquare = null;
+      removeHighlights();
+    }
+
+    function copyCurrentFen() {
+      const fen = $('#fen-feeder-input').val();
+      navigator.clipboard.writeText(fen);
+      showToast('FEN copied to clipboard!', 'success');
+    }
+
+    function applyFenFromFeeder() {
+      const fen = $('#fen-feeder-input').val().trim();
+      try {
+        state.game = new Chess(fen);
+        state.board.position(fen, false);
+        const turn = state.game.turn();
+        updateTurnDisplay(turn);
+        updateCoordinates(turn === 'w' ? 'white' : 'black');
+        triggerEngineAnalysis();
+        showToast('Position loaded from FEN!', 'success');
+      } catch(e) {
+        showToast('Invalid FEN format!', 'error');
+      }
+    }
+
+    // STOCKFISH ENGINE ANALYSIS
+    function initStockfishWorker() {
+      if (state.stockfishWorker) return;
+      try {
+        const workerScript = `importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');`;
+        const blob = new Blob([workerScript], { type: 'application/javascript' });
+        state.stockfishWorker = new Worker(URL.createObjectURL(blob));
+
+        state.stockfishWorker.onmessage = function(e) {
+          handleEngineMessage(typeof e.data === 'string' ? e.data : '');
+        };
+
+        state.stockfishWorker.postMessage('uci');
+        state.stockfishWorker.postMessage('setoption name Skill Level value 20');
+        state.stockfishWorker.postMessage('isready');
+      } catch(err) {
+        console.warn('Stockfish engine error:', err);
+      }
+    }
+
+    function toggleStockfishEngine() {
+      state.engineEnabled = !state.engineEnabled;
+      const btn = $('#engine-toggle-btn');
+      const icon = $('#engine-toggle-icon');
+      const label = $('#engine-toggle-label');
+
+      if (state.engineEnabled) {
+        initStockfishWorker();
+        btn.removeClass('bg-slate-800 text-slate-400 border-slate-700').addClass('bg-emerald-500 text-slate-950 border-emerald-400');
+        icon.text('✓');
+        label.text('Engine On');
+        triggerEngineAnalysis();
+        showToast('Stockfish engine activated!', 'success');
+      } else {
+        btn.removeClass('bg-emerald-500 text-slate-950 border-emerald-400').addClass('bg-slate-800 text-slate-400 border-slate-700');
+        icon.text('✕');
+        label.text('Engine Off');
+        if (state.stockfishWorker) state.stockfishWorker.postMessage('stop');
+        $('#engine-eval-score').text('+0.0').removeClass('text-emerald-400 text-rose-400 text-amber-300').addClass('text-slate-300');
+        $('#engine-depth-display').text('(Depth 0)');
+        $('#engine-pv-line').html('<span class="text-slate-500 italic">Engine paused. Click toggle to run analysis.</span>');
+      }
+    }
+
+    function triggerEngineAnalysis() {
+      if (!state.engineEnabled || !state.stockfishWorker) return;
+      const fen = state.game.fen();
+      state.stockfishWorker.postMessage('stop');
+      state.stockfishWorker.postMessage(`position fen ${fen}`);
+      state.stockfishWorker.postMessage('go depth 16');
+      $('#engine-pv-line').html('<span class="text-amber-400 italic">Calculating top lines for ' + (state.game.turn() === 'w' ? 'White' : 'Black') + '...</span>');
+    }
+
+    function evaluateCurrentPosition() {
+      if (!state.engineEnabled) toggleStockfishEngine();
+      else triggerEngineAnalysis();
+    }
+
+    function handleEngineMessage(line) {
+      if (line.includes('depth') && line.includes('score')) {
+        const depthMatch = line.match(/depth\s+(\d+)/);
+        if (depthMatch) {
+          state.currentDepth = depthMatch[1];
+          $('#engine-depth-display').text(`(Depth ${state.currentDepth})`);
+        }
+
+        const cpMatch = line.match(/score\s+cp\s+(-?\d+)/);
+        const mateMatch = line.match(/score\s+mate\s+(-?\d+)/);
+        const isBlackTurn = state.game.turn() === 'b';
+
+        if (cpMatch) {
+          let cp = parseInt(cpMatch[1], 10);
+          let whiteCentric = isBlackTurn ? -cp : cp;
+          const score = (whiteCentric / 100).toFixed(1);
+          state.currentEval = (whiteCentric >= 0 ? '+' : '') + score;
+          $('#engine-eval-score').text(state.currentEval)
+            .removeClass('text-slate-300 text-emerald-400 text-rose-400 text-amber-300')
+            .addClass(whiteCentric >= 0 ? 'text-emerald-400' : 'text-rose-400');
+        } else if (mateMatch) {
+          let m = parseInt(mateMatch[1], 10);
+          let whiteCentricMate = isBlackTurn ? -m : m;
+          state.currentEval = (whiteCentricMate > 0 ? '+M' : '-M') + Math.abs(whiteCentricMate);
+          $('#engine-eval-score').text(state.currentEval)
+            .removeClass('text-slate-300 text-emerald-400 text-rose-400')
+            .addClass('text-amber-300');
+        }
+
+        const pvMatch = line.match(/\spv\s+(.+)$/);
+        if (pvMatch) {
+          $('#engine-pv-line').text(pvMatch[1].split(' ').slice(0, 8).join(' '));
+        }
+      }
+    }
+
+    function playEngineReply() {
+      initStockfishWorker();
+      state.stockfishWorker.postMessage('stop');
+      state.stockfishWorker.postMessage(`position fen ${state.game.fen()}`);
+      state.stockfishWorker.postMessage('go depth 12');
+
+      const oneTimeHandler = function(e) {
+        const line = typeof e.data === 'string' ? e.data : '';
+        if (line.startsWith('bestmove')) {
+          const match = line.match(/^bestmove\s([a-h][1-8])([a-h][1-8])([qrbn])?/);
+          if (match) {
+            const move = state.game.move({ from: match[1], to: match[2], promotion: match[3] || 'q' });
+            if (move) {
+              state.board.position(state.game.fen(), true);
+              updateTurnDisplay(state.game.turn());
+              $('#fen-feeder-input').val(state.game.fen());
+              triggerEngineAnalysis();
+            }
+          }
+          state.stockfishWorker.removeEventListener('message', oneTimeHandler);
+        }
+      };
+      state.stockfishWorker.addEventListener('message', oneTimeHandler);
+    }
+
+    // SAVE CURRENT BOARD POSITION TO SUPABASE
+    async function saveCurrentBoardPosition() {
+      if (!state.activePosition) {
+        return openCreatePositionModal();
+      }
+      const fen = state.game.fen();
+      state.activePosition.fen = fen;
+
+      try {
+        const { error } = await supabaseClient
+          .from('practice_positions')
+          .update({ fen: fen })
+          .eq('id', state.activePosition.id);
+
+        if (error) throw error;
+        broadcastLiveUpdate();
+        showToast('✓ Board position saved to Supabase!', 'success');
+      } catch(err) {
+        showToast('Error saving position: ' + err.message, 'error');
+      }
+    }
+
+    // APPEND A NEW SUM TO CURRENT CHAPTER
+    async function saveAsNewPositionInChapter() {
+      const fen = state.game.fen();
+      const currentCat = state.activeCategory || 'General';
+      const count = state.currentCategoryPositions.length + 1;
+
+      $('#pos-name').val(`${currentCat} #${count}`);
+      $('#pos-category').val(currentCat);
+      $('#pos-fen').val(fen);
+      $('#pos-desc').val('Play till you win');
+      openCreatePositionModal();
+    }
+
+    // SAVE METADATA CHANGES TO SUPABASE
+    async function saveCurrentMetadataToSupabase() {
+      if (!state.activePosition) return;
+
+      const name = $('#edit-pos-name').val().trim();
+      const category = $('#edit-pos-category').val().trim() || 'General';
+      const goal = $('#edit-pos-goal').val();
+      const level = $('#edit-pos-level').val();
+      const tier = $('#edit-pos-tier').val();
+      const posMode = $('#edit-pos-mode').val();
+      const timedChallenge = $('#edit-pos-timed-challenge').is(':checked');
+      const timerSchedule = readTimerInputs('edit');
+      const video = $('#edit-pos-video').val().trim();
+      const desc = $('#edit-pos-desc').val().trim();
+      const tagsRaw = $('#edit-pos-tags').val().split(',').map(t => t.trim()).filter(Boolean);
+
+      try {
+        const payload = {
+          name,
+          category,
+          goal,
+          level,
+          difficulty_tier: tier,
+          position_mode: posMode,
+          timed_challenge: timedChallenge,
+          timer_schedule: timerSchedule,
+          video_url: video,
+          description: desc,
+          tags: tagsRaw
+        };
+
+        const { error } = await supabaseClient
+          .from('practice_positions')
+          .update(payload)
+          .eq('id', state.activePosition.id);
+
+        if (error) throw error;
+
+        Object.assign(state.activePosition, payload);
+        renderSumsList();
+        broadcastLiveUpdate();
+        showToast('✓ Metadata updated & saved to cloud!', 'success');
+      } catch(err) {
+        if (err.message && (err.message.includes('timed_challenge') || err.message.includes('timer_schedule'))) {
+          showToast('Please run the ALTER TABLE SQL in Supabase to add timed_challenge & timer_schedule columns!', 'error');
+        } else {
+          showToast('Save error: ' + err.message, 'error');
+        }
+      }
+    }
+
+    function deleteCurrentPosition() {
+      if (!state.activePosition) return;
+      deletePositionById(state.activePosition.id);
+    }
+
+    function deletePositionById(id, e) {
+      if (e) e.stopPropagation();
+      const pos = state.allPositions.find(p => p.id === id);
+      if (!pos) return;
+
+      customConfirm('Delete Position', `Permanently delete "${pos.name}" from Supabase?`, async () => {
+        try {
+          const { error } = await supabaseClient.from('practice_positions').delete().eq('id', id);
+          if (error) throw error;
+          broadcastLiveUpdate();
+          showToast(`Deleted "${pos.name}"!`, 'success');
+          await fetchPositions(true);
+        } catch(err) {
+          showToast('Delete error: ' + err.message, 'error');
+        }
+      });
+    }
+
+    function deleteChapterByTitle(categoryName) {
+      customConfirm('Delete Entire Chapter', `Permanently delete all positions in Chapter "${categoryName}" from Supabase?`, async () => {
+        try {
+          const { error } = await supabaseClient.from('practice_positions').delete().eq('category', categoryName);
+          if (error) throw error;
+          broadcastLiveUpdate();
+          showToast(`Deleted Chapter "${categoryName}"!`, 'success');
+          await fetchPositions(true);
+        } catch(err) {
+          showToast('Delete error: ' + err.message, 'error');
+        }
+      });
+    }
+
+    function deleteActiveCategoryChapter() {
+      if (!state.activeCategory) return;
+      deleteChapterByTitle(state.activeCategory);
+      exitChapterArena();
+    }
+
+    // MODAL FORM SETUP & CREATION
+    let modalBoard = null;
+    let modalSelectedTool = null;
+    let modalTags = [];
+
+    function openCreatePositionModal() {
+      const curFen = state.game ? state.game.fen() : DEFAULT_START_FEN;
+      if (!$('#pos-name').val()) {
+        $('#pos-name').val('Single rook Checkmate');
+      }
+      if (!$('#pos-category').val()) {
+        $('#pos-category').val('Rook ending');
+      }
+      $('#pos-fen').val(curFen);
+      $('#pos-goal').val('Win');
+      $('#pos-level').val('Medium');
+      $('#pos-tier').val('Beginner');
+      $('#pos-mode').val('fixed');
+      $('#pos-timed-challenge').prop('checked', false);
+      $('#modal-timers-grid').addClass('hidden');
+      populateTimerInputs('pos', DEFAULT_TIMERS);
+      $('#pos-video').val('');
+      $('#pos-desc').val('Play till you win');
+      modalTags = [];
+      renderModalTags();
+
+      $('#create-position-modal').removeClass('hidden');
+
+      setTimeout(() => {
+        if (!modalBoard) {
+          modalBoard = Chessboard('modal-board-preview', {
+            position: curFen,
+            draggable: true,
+            dropOffBoard: 'trash',
+            pieceTheme: PIECE_THEME,
+            onChange: () => {
+              setTimeout(() => {
+                const newFen = modalBoard.fen() + ' w - - 0 1';
+                $('#pos-fen').val(newFen);
+              }, 50);
+            }
+          });
+
+          $('#modal-board-preview').on('click', '.square-55d63', function() {
+            if (!modalSelectedTool || modalSelectedTool === 'hand') return;
+            const sq = $(this).attr('data-square');
+            const pos = modalBoard.position();
+            if (modalSelectedTool === 'trash') delete pos[sq];
+            else pos[sq] = modalSelectedTool;
+            modalBoard.position(pos, false);
+            $('#pos-fen').val(modalBoard.fen() + ' w - - 0 1');
+          });
+        } else {
+          modalBoard.position(curFen, false);
+        }
+      }, 150);
+    }
+
+    function closePositionModal() {
+      $('#create-position-modal').addClass('hidden');
+    }
+
+    function selectModalPiece(p) {
+      modalSelectedTool = p;
+      $('#modal-palette .palette-btn').removeClass('active-piece');
+      if (!p) $('#modal-palette .palette-btn[data-piece="hand"]').addClass('active-piece');
+      else if (p === 'trash') $('#modal-palette .palette-btn[data-piece="trash"]').addClass('active-piece');
+      else {
+        const u = getUnicodePiece(p);
+        $(`#modal-palette .palette-btn:contains("${u}")`).addClass('active-piece');
+      }
+    }
+
+    $('#pos-tags').on('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = $(this).val().trim();
+        if (v && !modalTags.includes(v)) {
+          modalTags.push(v);
+          renderModalTags();
+          $(this).val('');
+        }
+      }
+    });
+
+    function renderModalTags() {
+      $('#tags-pills').html(modalTags.map((t, idx) => `
+        <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs flex items-center gap-1">
+          ${t} <button onclick="removeModalTag(${idx})" class="hover:text-white">✕</button>
+        </span>
+      `).join(''));
+    }
+
+    function removeModalTag(idx) {
+      modalTags.splice(idx, 1);
+      renderModalTags();
+    }
+
+    $('#pos-fen').on('change', function() {
+      if (modalBoard) modalBoard.position($(this).val().trim(), false);
+    });
+
+    async function saveModalPositionToSupabase() {
+      const name = $('#pos-name').val().trim();
+      const category = $('#pos-category').val().trim() || 'General';
+      const fen = $('#pos-fen').val().trim();
+      const goal = $('#pos-goal').val();
+      const level = $('#pos-level').val();
+      const tier = $('#pos-tier').val();
+      const posMode = $('#pos-mode').val();
+      const timedChallenge = $('#pos-timed-challenge').is(':checked');
+      const timerSchedule = readTimerInputs('pos');
+      const video = $('#pos-video').val().trim();
+      const desc = $('#pos-desc').val().trim() || 'Play till you win';
+
+      if (!name || !fen) {
+        return showToast('Please enter a name and FEN position!', 'error');
+      }
+
+      $('#btn-modal-save').prop('disabled', true).text('Creating...');
+
+      try {
+        const maxOrder = state.allPositions.reduce((acc, p) => Math.max(acc, p.order_index || 0), 0);
+        const { error } = await supabaseClient.from('practice_positions').insert([{
+          name,
+          category,
+          fen,
+          goal,
+          level,
+          difficulty_tier: tier,
+          position_mode: posMode,
+          timed_challenge: timedChallenge,
+          timer_schedule: timerSchedule,
+          video_url: video,
+          description: desc,
+          tags: modalTags,
+          order_index: maxOrder + 1
+        }]);
+
+        if (error) throw error;
+        showToast(`Created position "${name}" in Chapter "${category}"!`, 'success');
+        closePositionModal();
+        broadcastLiveUpdate();
+        await fetchPositions(true);
+      } catch(err) {
+        if (err.message && (err.message.includes('timed_challenge') || err.message.includes('timer_schedule'))) {
+          showToast('Please run the ALTER TABLE SQL in Supabase to add timed_challenge & timer_schedule columns!', 'error');
+        } else {
+          showToast('Error: ' + err.message, 'error');
+        }
+      } finally {
+        $('#btn-modal-save').prop('disabled', false).text('Save to Cloud');
+      }
+    }
+
+    $(document).ready(() => {
+      lucide.createIcons();
+      initMainBoard();
+
+      $('#practice-board').on('click', '.square-55d63', function(e) {
+        if (Date.now() - (state.lastTapHandledTime || 0) < 400) return;
+        const sq = $(this).attr('data-square') || $(e.target).closest('.square-55d63').attr('data-square');
+        if (sq) handleSquareTap(sq);
+      });
+
+      fetchPositions(false);
+
+      if (supabaseClient) {
+        try {
+          supabaseClient
+            .channel('realtime:practice_positions_super_user')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'practice_positions' }, () => {
+              fetchPositions(true);
+            })
+            .subscribe();
+        } catch(e) {}
+      }
+
+      try {
+        const bc = new BroadcastChannel('gambit_practice_sync');
+        bc.onmessage = () => { fetchPositions(true); };
+      } catch(e) {}
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'gambit_practice_last_updated') {
+          fetchPositions(true);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
