@@ -726,6 +726,7 @@
 
       // Student Roster & Studies Activity
       rawStudents: [],
+      totalStudyTopics: 0,
       availableBatches: [],
       rosterLevelFilter: 'ALL',
       rosterDateType: 'All Time',
@@ -1344,29 +1345,33 @@
         return;
       }
 
-      const studiesText = st.studies_total_started > 0
-        ? `${st.studies_completed} Completed (${st.latest_study_title}: ${st.latest_study_solved}/${st.latest_study_total})`
-        : `0 Topics`;
+      const totalTopics = state.totalStudyTopics || 0;
+      let studiesText = `0 Topics`;
+      if (totalTopics > 0) {
+        studiesText = `${st.studies_completed} Completed out of ${totalTopics}`;
+        if (st.studies_total_started > 0) {
+          studiesText += ` (${st.latest_study_title}: ${st.latest_study_solved}/${st.latest_study_total})`;
+        }
+      } else if (st.studies_total_started > 0) {
+        studiesText = `${st.studies_completed} Completed (${st.latest_study_title}: ${st.latest_study_solved}/${st.latest_study_total})`;
+      }
 
       const lastActiveText = state.activityMode === 'studies'
         ? (st.last_study_date ? st.last_study_display : (st.last_active_date ? st.last_active_display : 'Not Active Yet'))
         : (st.last_active_date ? st.last_active_display : 'Not Active Yet');
 
-      const parentGreeting = st.parent_name
-        ? `Dear ${st.parent_name} (Parent of ${st.display_name}),`
-        : `Dear Parent of ${st.display_name},`;
+      const parentGreeting = `Dear Parent of ${st.display_name}`;
 
       const messageLines = [
         parentGreeting,
         `This is a performance update from Gambit Chess Academy.`,
         ``,
         `📊 *Student Performance Stats:*`,
-        `👤 *${st.display_name}* (${st.batch}${st.level ? ` • ${st.level}` : ''})`,
+        `👤 *${st.display_name}*`,
         `* 🧩 Sums Solved: ${st.sums_solved}`,
         `* 📖 Studies Done: ${studiesText}`,
         `* 🏆 Batches Done: ${st.batches_completed}`,
         `* 🔥 Current Streak: ${st.streak}`,
-        `* 🔐 Login Count: ${st.total_logins}`,
         `* 🕒 Last Active: ${lastActiveText}`,
         ``,
         `Keep encouraging regular practice! Thank you! ♟️`
@@ -1485,11 +1490,12 @@
       try {
         if (!supabaseClient) throw new Error("Supabase client unavailable");
 
-        const [staffAccessRes, studentsRes, activityRes, studyRes, batchesRes] = await Promise.all([
+        const [staffAccessRes, studentsRes, activityRes, studyRes, studiesRes, batchesRes] = await Promise.all([
           supabaseClient.rpc('portal_is_staff'),
           supabaseClient.from('students').select('*'),
           supabaseClient.from('student_activity_summary').select('*'),
           supabaseClient.from('student_study_activity').select('*').order('last_studied_at', { ascending: false }),
+          supabaseClient.from('studies').select('title, category'),
           supabaseClient.from('batches').select('*')
         ]);
 
@@ -1504,20 +1510,31 @@
           ['students', studentsRes],
           ['student_activity_summary', activityRes],
           ['student_study_activity', studyRes],
+          ['studies', studiesRes],
           ['batches', batchesRes]
         ].find(([, result]) => result.error);
         if (queryErrors) {
           throw new Error(`Unable to load ${queryErrors[0]}: ${queryErrors[1].error.message}`);
         }
 
-        if (![studentsRes.data, activityRes.data, studyRes.data, batchesRes.data].every(Array.isArray)) {
+        if (![studentsRes.data, activityRes.data, studyRes.data, studiesRes.data, batchesRes.data].every(Array.isArray)) {
           throw new Error('Supabase returned an invalid student analytics response.');
         }
 
         const students = studentsRes.data;
         const activityRows = activityRes.data;
         const studyRows = studyRes.data;
+        const studiesRows = studiesRes.data;
         const batchRows = batchesRes.data;
+        const studyTopicTitles = new Set();
+        studiesRows.forEach(row => {
+          const title = String(row.title || '').trim();
+          const category = String(row.category || '').toLowerCase();
+          if (title && !title.startsWith('__') && title !== 'CURRICULUM_TOPIC_ORDER' && !category.includes('system') && !category.includes('config')) {
+            studyTopicTitles.add(title);
+          }
+        });
+        state.totalStudyTopics = studyTopicTitles.size;
 
         const batchByIdMap = {};
         const liveBatchNames = [];
