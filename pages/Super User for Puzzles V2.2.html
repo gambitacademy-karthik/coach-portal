@@ -36,6 +36,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
 
+  <!-- Shared Board Editor (Shared Libraries/coach-editor-board) -->
+  <link rel="stylesheet" href="./Shared Libraries/coach-editor-board/coach-editor-board.css" />
+  <script src="./Shared Libraries/coach-editor-board/coach-editor-board.js"></script>
+
   <style>
     body { font-family: 'Outfit', sans-serif; background-color: #050811; color: #f8fafc; }
 
@@ -99,12 +103,6 @@
       50% { border-color: rgba(248, 113, 113, 1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
     }
     .recording-active-border { animation: recordingPulse 1.8s infinite; }
-
-    .palette-btn.active-piece {
-      border-color: #f59e0b !important;
-      background-color: rgba(245, 158, 11, 0.25) !important;
-      box-shadow: 0 0 0 2px #f59e0b !important;
-    }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #070a14; border-radius: 8px; }
@@ -361,21 +359,8 @@
           </div>
         </div>
 
-        <!-- LICHESS BOARD EDITOR PALETTE (BLACK PIECES - TOP) -->
-        <div id="black-palette-container" class="w-full max-w-[580px] mb-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
-          <button onclick="selectEditorPiece(null)" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 active-piece" title="Selection / Move Tool" data-tool="hand">
-            <i data-lucide="hand" class="w-4 h-4"></i>
-          </button>
-          <button onclick="selectEditorPiece('k')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black King">♚</button>
-          <button onclick="selectEditorPiece('q')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Queen">♛</button>
-          <button onclick="selectEditorPiece('r')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Rook">♜</button>
-          <button onclick="selectEditorPiece('b')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Bishop">♝</button>
-          <button onclick="selectEditorPiece('n')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Knight">♞</button>
-          <button onclick="selectEditorPiece('p')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-200" title="Black Pawn">♟</button>
-          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" title="Delete Piece" data-tool="trash">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <!-- BLACK PIECE PALETTE (rendered by Shared Libraries/coach-editor-board) -->
+        <div data-coach-editor-slot="black-palette"></div>
 
         <!-- CHESSBOARD CONTAINER WITH OUTSIDE COORDINATES -->
         <div class="board-coord-container" id="board-container-el">
@@ -398,37 +383,11 @@
           </div>
         </div>
 
-        <!-- LICHESS BOARD EDITOR PALETTE (WHITE PIECES - BOTTOM) -->
-        <div id="white-palette-container" class="w-full max-w-[580px] mt-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between gap-1 shadow-inner select-none">
-          <button onclick="selectEditorPiece(null)" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 active-piece" title="Selection / Move Tool" data-tool="hand">
-            <i data-lucide="hand" class="w-4 h-4"></i>
-          </button>
-          <button onclick="selectEditorPiece('K')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White King">♔</button>
-          <button onclick="selectEditorPiece('Q')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Queen">♕</button>
-          <button onclick="selectEditorPiece('R')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Rook">♖</button>
-          <button onclick="selectEditorPiece('B')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Bishop">♗</button>
-          <button onclick="selectEditorPiece('N')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Knight">♘</button>
-          <button onclick="selectEditorPiece('P')" class="palette-btn flex-1 py-1 rounded-xl bg-slate-950 border border-slate-800 text-2xl flex items-center justify-center text-slate-100" title="White Pawn">♙</button>
-          <button onclick="selectEditorPiece('trash')" class="palette-btn flex-1 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-rose-400" title="Delete Piece" data-tool="trash">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <!-- WHITE PIECE PALETTE (rendered by Shared Libraries/coach-editor-board) -->
+        <div data-coach-editor-slot="white-palette"></div>
 
-        <!-- FEN FEEDER BAR -->
-        <div class="w-full max-w-[580px] mt-2 bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-2 shadow">
-          <span class="text-xs font-mono font-bold text-slate-400 pl-1 shrink-0">FEN:</span>
-          <input type="text" id="fen-feeder-input" placeholder="Paste or edit FEN here..."
-                 class="w-full bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 px-2.5 py-1.5 rounded-xl outline-none focus:ring-1 focus:ring-amber-400">
-          <button onclick="copyCurrentFen()" title="Copy FEN to clipboard" class="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition shrink-0">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-          </button>
-          <button onclick="applyFenFromFeeder()" title="Apply FEN to board" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-blue-950 font-bold text-xs transition shrink-0">
-            Load
-          </button>
-          <button onclick="saveEditedPositionToSum()" title="Save this edited position as starting FEN for this puzzle" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shrink-0">
-            Save Pos
-          </button>
-        </div>
+        <!-- FEN FEEDER BAR (rendered by Shared Libraries/coach-editor-board) -->
+        <div data-coach-editor-slot="fen-feeder"></div>
 
         <!-- FOUR-BUTTON NAVIGATION & STEPPER BAR -->
         <div class="w-full max-w-[580px] grid grid-cols-4 gap-2 mt-3">
@@ -457,7 +416,7 @@
           <button onclick="flipBoard()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
             🔄 Flip
           </button>
-          <button onclick="toggleEditorPalette()" id="editor-toggle-btn" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sky-400 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
+          <button type="button" id="editor-toggle-btn" data-coach-editor-toggle class="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-sky-400 py-2 sm:py-2.5 rounded-2xl text-xs font-semibold active:scale-95">
             🛠️ Editor
           </button>
         </div>
@@ -579,9 +538,7 @@
       recordedMoves: [],
       recordGame: new Chess(),
 
-      // Editor & Stockfish States
-      isEditorActive: true,
-      selectedEditorPiece: null,
+      // Stockfish States
       stockfishWorker: null,
       engineEnabled: false,
       currentEval: '+0.0',
@@ -590,6 +547,8 @@
       draggedSumIdx: null,
       currentPopupCallback: null
     };
+
+    let coachEditor = null;
 
     function cleanSan(s) {
       return (s || '')
@@ -1427,107 +1386,6 @@
       showToast("✓ Answers overwritten cleanly in Supabase!", "success");
     }
 
-    // LICHESS BOARD EDITOR LOGIC
-    function toggleEditorPalette() {
-      state.isEditorActive = !state.isEditorActive;
-      if (state.isEditorActive) {
-        $('#black-palette-container, #white-palette-container').removeClass('hidden');
-        $('#editor-toggle-btn').removeClass('text-slate-400').addClass('text-sky-400');
-        showToast("Board Editor active: click/drag pieces to edit position.", "info");
-      } else {
-        $('#black-palette-container, #white-palette-container').addClass('hidden');
-        $('#editor-toggle-btn').removeClass('text-sky-400').addClass('text-slate-400');
-        selectEditorPiece(null);
-      }
-    }
-
-    function selectEditorPiece(pieceCode) {
-      state.selectedEditorPiece = pieceCode;
-      $('.palette-btn').removeClass('active-piece');
-      if (pieceCode === null) {
-        $('.palette-btn[data-tool="hand"]').addClass('active-piece');
-      } else if (pieceCode === 'trash') {
-        $('.palette-btn[data-tool="trash"]').addClass('active-piece');
-      } else {
-        $(`.palette-btn:contains("${getUnicodePiece(pieceCode)}")`).addClass('active-piece');
-      }
-    }
-
-    function getUnicodePiece(code) {
-      const map = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-      return map[code] || code;
-    }
-
-    function handleEditorSquareClick(sq) {
-      if (!state.selectedEditorPiece) return false;
-      const fen = state.studyGame.fen();
-      const parts = fen.split(' ');
-      const rows = parts[0].split('/');
-
-      const fileIdx = sq.charCodeAt(0) - 97;
-      const rankIdx = 8 - parseInt(sq[1], 10);
-
-      let expanded = '';
-      for (let ch of rows[rankIdx]) {
-        if (!isNaN(ch)) expanded += '1'.repeat(parseInt(ch, 10));
-        else expanded += ch;
-      }
-
-      let arr = expanded.split('');
-      if (state.selectedEditorPiece === 'trash') {
-        arr[fileIdx] = '1';
-      } else {
-        arr[fileIdx] = state.selectedEditorPiece;
-      }
-
-      let compressed = '';
-      let emptyCount = 0;
-      for (let ch of arr) {
-        if (ch === '1') {
-          emptyCount++;
-        } else {
-          if (emptyCount > 0) { compressed += emptyCount; emptyCount = 0; }
-          compressed += ch;
-        }
-      }
-      if (emptyCount > 0) compressed += emptyCount;
-      rows[rankIdx] = compressed;
-      parts[0] = rows.join('/');
-
-      const newFen = parts.join(' ');
-      state.studyGame = new Chess(newFen);
-      state.studyBoard.position(newFen, false);
-      updateFenFeeder(newFen);
-      triggerEngineAnalysis();
-      return true;
-    }
-
-    function updateFenFeeder(fen) {
-      $('#fen-feeder-input').val(fen);
-    }
-
-    function copyCurrentFen() {
-      const fen = $('#fen-feeder-input').val();
-      navigator.clipboard.writeText(fen);
-      showToast("FEN copied to clipboard!", "success");
-    }
-
-    function applyFenFromFeeder() {
-      const fen = $('#fen-feeder-input').val().trim();
-      try {
-        const testGame = new Chess(fen);
-        state.studyGame = testGame;
-        state.studyBoard.position(fen, false);
-        const turn = state.studyGame.turn();
-        updateTurnDisplay(turn);
-        updateCoordinates(turn === 'w' ? 'white' : 'black');
-        triggerEngineAnalysis();
-        showToast("Position loaded from FEN!", "success");
-      } catch(e) {
-        showToast("Invalid FEN string!", "error");
-      }
-    }
-
     async function saveEditedPositionToSum() {
       const fen = state.studyGame.fen();
       const sum = state.currentBatchPuzzles[state.currentIndex];
@@ -1544,7 +1402,7 @@
         state.moveIndex--;
         state.studyBoard.position(state.studyGame.fen(), false);
         updateTurnDisplay(state.studyGame.turn());
-        updateFenFeeder(state.studyGame.fen());
+        coachEditor.setFenInput(state.studyGame.fen());
         triggerEngineAnalysis();
       }
     }
@@ -1558,7 +1416,7 @@
           state.moveIndex++;
           state.studyBoard.position(state.studyGame.fen(), false);
           updateTurnDisplay(state.studyGame.turn());
-          updateFenFeeder(state.studyGame.fen());
+          coachEditor.setFenInput(state.studyGame.fen());
           triggerEngineAnalysis();
         }
       }
@@ -1742,7 +1600,7 @@
 
       renderVariationsList();
       updateCoordinates(orientation);
-      updateFenFeeder(p.fen);
+      coachEditor.setFenInput(p.fen);
       triggerEngineAnalysis();
 
       if (!state.studyBoard) {
@@ -1753,7 +1611,7 @@
           showNotation: false,
           pieceTheme: PIECE_THEME,
           onDragStart: (source, piece) => {
-            if (state.selectedEditorPiece) return false;
+            if (coachEditor && coachEditor.hasSelectedPiece()) return false;
             if (state.isRecordMode) {
               const curTurn = state.recordGame.turn();
               if ((curTurn === 'w' && piece.search(/^b/) !== -1) || (curTurn === 'b' && piece.search(/^w/) !== -1)) return false;
@@ -1782,7 +1640,7 @@
           onSnapEnd: () => {
             const game = state.isRecordMode ? state.recordGame : state.studyGame;
             if (state.studyBoard) state.studyBoard.position(game.fen(), false);
-            updateFenFeeder(game.fen());
+            coachEditor.setFenInput(game.fen());
             triggerEngineAnalysis();
             reapplyHighlights();
           },
@@ -1804,7 +1662,7 @@
         state.recordedMoves = [];
         state.studyBoard.position(p.fen, false);
         updateTurnDisplay(state.recordGame.turn());
-        updateFenFeeder(p.fen);
+        coachEditor.setFenInput(p.fen);
         $('#status-box').html('Board reset to start. Play moves to record this line.');
         return;
       }
@@ -1815,10 +1673,7 @@
     function prevPuzzle() { loadPuzzle(state.currentIndex - 1); }
 
     function handleSquareTap(sq) {
-      if (state.selectedEditorPiece) {
-        handleEditorSquareClick(sq);
-        return;
-      }
+      if (coachEditor && coachEditor.handleSquareClick(sq)) return;
 
       const game = state.isRecordMode ? state.recordGame : state.studyGame;
       if (game.game_over()) return;
@@ -1876,7 +1731,7 @@
 
       state.activeMatchingLines = matchingLines;
       state.moveIndex++;
-      updateFenFeeder(state.studyGame.fen());
+      coachEditor.setFenInput(state.studyGame.fen());
       triggerEngineAnalysis();
 
       const isLineComplete = state.activeMatchingLines.some(l => state.moveIndex >= l.length);
@@ -1895,7 +1750,7 @@
             state.studyBoard.position(state.studyGame.fen(), false);
             state.moveIndex++;
             updateTurnDisplay(state.studyGame.turn());
-            updateFenFeeder(state.studyGame.fen());
+            coachEditor.setFenInput(state.studyGame.fen());
             triggerEngineAnalysis();
 
             const isNowComplete = state.activeMatchingLines.some(l => state.moveIndex >= l.length);
@@ -1999,6 +1854,24 @@
 
     $(document).ready(() => {
       lucide.createIcons();
+      coachEditor = CoachEditorBoard.mount({
+        initialActive: true,
+        getGame: () => state.studyGame,
+        setGame: (game) => { state.studyGame = game; },
+        getBoard: () => state.studyBoard,
+        onChange: (fen, meta) => {
+          if (meta.source === 'load' && meta.game) {
+            updateTurnDisplay(meta.game.turn());
+            updateCoordinates(meta.game.turn() === 'w' ? 'white' : 'black');
+          }
+          triggerEngineAnalysis();
+        },
+        onSavePosition: saveEditedPositionToSum,
+        notify: showToast,
+        saveButtonLabel: 'Save Pos',
+        saveButtonTitle: 'Save this edited position as starting FEN for this puzzle',
+        activeMessage: 'Board Editor active: click/drag pieces to edit position.',
+      });
       fetchCloudPuzzles(true);
 
       $('#popup-action-btn').on('click', dismissGenericPopup);

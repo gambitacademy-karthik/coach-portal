@@ -1,5 +1,7 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import coachEditorBoardCss from '@coach-shared/coach-editor-board/coach-editor-board.css?raw'
+import coachEditorBoardJs from '@coach-shared/coach-editor-board/coach-editor-board.js?raw'
 import './CoachPortal.css'
 
 const pages = [
@@ -189,9 +191,20 @@ const boardFeaturesScript = `
 </script>
 `
 
+const coachEditorBoardKit = `<style data-coach-editor-board>${coachEditorBoardCss}</style>
+<script data-coach-editor-board>${coachEditorBoardJs.replace(/<\/script/gi, '<\\/script')}</script>
+`
+
+function injectCoachEditorBoard(html) {
+  if (html.includes('data-coach-editor-board')) return html
+  const headEnd = html.toLowerCase().indexOf('</head>')
+  if (headEnd === -1) return `${coachEditorBoardKit}${html}`
+  return `${html.slice(0, headEnd)}${coachEditorBoardKit}${html.slice(headEnd)}`
+}
+
 function preparePage(html) {
   const baseUrl = new URL('./', window.location.href).href
-  const withBase = html
+  const withBase = injectCoachEditorBoard(html)
     .replace(/<head\b[^>]*>/i, (head) => `${head}<base href="${baseUrl}">`)
     .replace(
       /(<script\b[^>]*src=["'][^"']*supabase[^"']*["'][^>]*>\s*<\/script>)/i,

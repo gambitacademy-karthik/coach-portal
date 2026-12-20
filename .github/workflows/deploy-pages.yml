@@ -32,10 +32,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check out shared libraries
+        uses: actions/checkout@v4
+        with:
+          repository: gambitacademy-karthik/students-portal
+          sparse-checkout: Shared Libraries/coach-editor-board
+          path: .shared/students-portal
+
       - name: Build site
         run: npm run build
         env:
           VITE_BASE_PATH: /coach-portal/
+          COACH_SHARED_LIBRARIES_DIR: .shared/students-portal/Shared Libraries
 
       - name: Add direct Coach Portal pages
         run: |
