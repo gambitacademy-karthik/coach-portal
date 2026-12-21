@@ -496,6 +496,8 @@
     let batchesList = [];
     let pairingPreviewBoardObj = null;
     let pendingModerationMatchId = null;
+    let liveArenaBoardTimers = [];
+    let liveArenaRenderTimer = null;
 
     // 1. SUPABASE REALTIME INITIALIZER
     function initSupabaseRealtime() {
@@ -523,7 +525,7 @@
 
           // Live visual updates without spamming alerts
           applyAllGamesFilters();
-          renderLiveArena();
+          scheduleLiveArenaRender();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'batches' }, () => {
           loadBatchesDropdown();
@@ -797,7 +799,7 @@
         if (!error && data) {
           allRawGames = data;
           applyAllGamesFilters();
-          renderLiveArena();
+          scheduleLiveArenaRender();
         }
       } catch (e) {}
     }
@@ -885,7 +887,20 @@
     }
 
     // 7. VIEW 3: LIVE ARENA VIEWER WITH FORCE-END MODERATION (REQUIREMENT 4)
+    function scheduleLiveArenaRender() {
+      if (liveArenaRenderTimer) clearTimeout(liveArenaRenderTimer);
+      liveArenaRenderTimer = setTimeout(() => {
+        liveArenaRenderTimer = null;
+        renderLiveArena();
+      }, 120);
+    }
+
     function renderLiveArena() {
+      // Cancel pending board initialisations from the previous render so a removed
+      // #live-board-N element can never reach Chessboard() (Chessboard Error 1003).
+      liveArenaBoardTimers.forEach(timerId => clearTimeout(timerId));
+      liveArenaBoardTimers = [];
+
       const container = $('#live-arena-grid').empty();
       const inProgress = allRawGames.filter(g => g.status === 'in_progress');
 
@@ -930,14 +945,17 @@
           </div>
         `);
 
-        setTimeout(() => {
-          Chessboard(boardId, {
+        const boardTimer = setTimeout(() => {
+          const boardEl = document.getElementById(boardId);
+          if (!boardEl) return;
+          Chessboard(boardEl, {
             position: g.fen || 'start',
             showNotation: false,
             draggable: false,
             pieceTheme: PIECE_THEME
           });
         }, 60);
+        liveArenaBoardTimers.push(boardTimer);
       });
     }
 
@@ -996,7 +1014,9 @@
       }
       setTimeout(() => {
         if (!pairingPreviewBoardObj) {
-          pairingPreviewBoardObj = Chessboard('pairing-preview-board', {
+          const previewEl = document.getElementById('pairing-preview-board');
+          if (!previewEl) return;
+          pairingPreviewBoardObj = Chessboard(previewEl, {
             position: 'start',
             showNotation: false,
             draggable: false,
@@ -1197,12 +1217,15 @@
 
       renderCoachReviewMovesList();
 
+      const reviewBoardEl = document.getElementById('review-board');
       if (!reviewState.board) {
-        reviewState.board = Chessboard('review-board', {
-          position: reviewState.game.fen(),
-          draggable: false,
-          pieceTheme: PIECE_THEME
-        });
+        if (reviewBoardEl) {
+          reviewState.board = Chessboard(reviewBoardEl, {
+            position: reviewState.game.fen(),
+            draggable: false,
+            pieceTheme: PIECE_THEME
+          });
+        }
       } else {
         reviewState.board.position(reviewState.game.fen(), false);
       }
@@ -1236,7 +1259,7 @@
       const replay = new Chess();
       for (let i = 0; i < targetIdx; i++) replay.move(reviewState.movesList[i]);
       reviewState.game = replay;
-      reviewState.board.position(replay.fen(), false);
+      if (reviewState.board) reviewState.board.position(replay.fen(), false);
       renderCoachReviewMovesList();
     }
 
