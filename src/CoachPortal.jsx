@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import coachEditorBoardCss from '@coach-shared/coach-editor-board/coach-editor-board.css?raw'
 import coachEditorBoardJs from '@coach-shared/coach-editor-board/coach-editor-board.js?raw'
 import './CoachPortal.css'
+import StudentGamesPage from './StudentGamesPage.jsx'
 
 const pages = [
   { id: 'dashboard', filename: 'Coach Portal - V1.3.html', title: 'Coach Portal' },
@@ -15,7 +16,6 @@ const pages = [
 
 const pageLoaders = {
   dashboard: () => import('../pages/Coach Portal - V1.3.html?raw'),
-  games: () => import('../pages/Coach Portal - Student Games.html?raw'),
   puzzles: () => import('../pages/Super User for Puzzles V2.2.html?raw'),
   studies: () => import('../pages/Super user for Studies V2.2.html?raw'),
   practice: () => import('../pages/Super User PracticeV1.2.html?raw'),
@@ -215,14 +215,29 @@ function preparePage(html) {
   return `${withBase.slice(0, bodyEnd)}${boardFeaturesScript}${withBase.slice(bodyEnd)}`
 }
 
+function getInitialPageId() {
+  try {
+    const pageParam = new URLSearchParams(window.location.search).get('page')
+    if (pageParam && pages.some((page) => page.id === pageParam)) return pageParam
+  } catch {
+    /* ignore invalid URL */
+  }
+  return 'dashboard'
+}
+
 function CoachPortal() {
-  const [activePageId, setActivePageId] = useState('dashboard')
+  const [activePageId, setActivePageId] = useState(getInitialPageId)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [pageLoad, setPageLoad] = useState({ pageId: null, html: null, error: null })
   const frameRef = useRef(null)
   const activePage = pages.find((page) => page.id === activePageId) || pages[0]
 
+  // Student Games (computer vs online admin) is a native React page; the other
+  // admin pages keep loading through the iframe html pipeline.
+  const isReactPage = activePageId === 'games'
+
   useEffect(() => {
+    if (isReactPage) return undefined
     let active = true
     const pageFilename = pages.find((page) => page.id === activePageId).filename
     pageLoaders[activePageId]()
@@ -237,7 +252,7 @@ function CoachPortal() {
     return () => {
       active = false
     }
-  }, [activePageId, loadAttempt])
+  }, [activePageId, loadAttempt, isReactPage])
 
   useEffect(() => {
     function handleNavigation(event) {
@@ -249,6 +264,14 @@ function CoachPortal() {
     window.addEventListener('message', handleNavigation)
     return () => window.removeEventListener('message', handleNavigation)
   }, [])
+
+  if (isReactPage) {
+    return (
+      <StudentGamesPage
+        onNavigate={(page) => setActivePageId(pages.some((item) => item.id === page) ? page : 'dashboard')}
+      />
+    )
+  }
 
   return (
     <main className="coach-portal-shell">
