@@ -456,7 +456,8 @@ export default function StudentGamesPage({ onNavigate }) {
     updateReview(null)
     reviewGameRef.current = null
     setView(origin)
-  }, [updateReview])
+    if (origin === 'all-games') void fetchAllGamesTable()
+  }, [fetchAllGamesTable, updateReview])
 
   // ---- Coach force-end / conclude match ---------------------------------------
   const confirmConcludeMatch = useCallback(async (result, reason) => {
